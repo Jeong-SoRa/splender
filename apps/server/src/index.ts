@@ -1,5 +1,7 @@
 import { createServer as createHttpServer, type Server as HttpServer } from 'node:http';
 import { Server as SocketIOServer } from 'socket.io';
+import { createHttpRequestHandler } from './httpRouter';
+import { createPrivateAccessService } from './privateAccess';
 import { RoomManager } from './rooms';
 import { attachRoomHandlers } from './socketServer';
 
@@ -7,16 +9,36 @@ export interface App {
   readonly httpServer: HttpServer;
   readonly io: SocketIOServer;
   readonly roomManager: RoomManager;
+  readonly privateRoomManager: RoomManager;
 }
 
-export function createApp(): App {
-  const httpServer = createHttpServer();
-  const io = new SocketIOServer(httpServer, { cors: { origin: '*' } });
-  const roomManager = new RoomManager();
+export interface CreateAppOptions {
+  readonly privatePassword?: string;
+}
 
+export function createApp(options: CreateAppOptions = {}): App {
+  const privatePassword = options.privatePassword ?? process.env.PRIVATE_PAGE_PASSWORD;
+  const privateAccess = privatePassword ? createPrivateAccessService(privatePassword) : null;
+
+  const httpServer = createHttpServer(createHttpRequestHandler(privateAccess));
+  const io = new SocketIOServer(httpServer, { cors: { origin: '*' } });
+
+  const roomManager = new RoomManager();
   attachRoomHandlers(io, roomManager);
 
-  return { httpServer, io, roomManager };
+  const privateRoomManager = new RoomManager();
+  const privateNamespace = io.of('/private');
+  privateNamespace.use((socket, next) => {
+    const token = socket.handshake.auth?.token;
+    if (privateAccess && typeof token === 'string' && privateAccess.isTokenValid(token)) {
+      next();
+      return;
+    }
+    next(new Error('UNAUTHORIZED'));
+  });
+  attachRoomHandlers(privateNamespace, privateRoomManager);
+
+  return { httpServer, io, roomManager, privateRoomManager };
 }
 
 function main(): void {

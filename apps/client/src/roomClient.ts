@@ -26,8 +26,14 @@ function isErrorResponse(value: unknown): value is RoomErrorResponse {
   return typeof value === 'object' && value !== null && 'error' in value;
 }
 
-export function createSocketRoomClient(url: string): RoomClient {
-  const socket: Socket = io(url);
+export interface SocketRoomClientOptions {
+  readonly namespace?: string;
+  readonly token?: string;
+}
+
+export function createSocketRoomClient(url: string, options: SocketRoomClientOptions = {}): RoomClient {
+  const target = options.namespace ? `${url}${options.namespace}` : url;
+  const socket: Socket = io(target, options.token ? { auth: { token: options.token } } : undefined);
 
   return {
     createRoom(hostName: string): Promise<Room> {

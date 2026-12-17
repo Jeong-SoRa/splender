@@ -1,38 +1,64 @@
 # 랄프 루프 작업 원장 — spec-seed REQ에서 생성
+# status: todo | in-progress | in-review | done | blocked (구버전 pending은 읽을 때 todo로 매핑)
 tasks:
-  - id: REQ-001
+  - id: "REQ-001"
     title: "방 코드로 방 생성/입장"
     status: done
+    priority: "P0"
     attempts: 1
-  - id: REQ-002
+    acceptance: "방장이 방을 생성하면 공유 가능한 코드가 발급되고, 다른 참가자는 코드 입력만으로 같은 방에 입장할 수 있다."
+  - id: "REQ-002"
     title: "2~4인 플레이어 슬롯 관리"
     status: done
+    priority: "P0"
     attempts: 1
-  - id: REQ-003
+    acceptance: "방에 2~4명이 모이면 게임을 시작할 수 있고, 인원이 2명 미만이면 시작할 수 없다."
+  - id: "REQ-003"
     title: "스플랜더 원조 규칙 엔진"
-    status: pending
+    status: todo
+    priority: "P0"
     attempts: 0
-  - id: REQ-004
+    acceptance: "토큰 획득(동일 3색/동일 2개 규칙), 카드 구매, 카드 예약(골드 토큰 포함), 귀족 방문, 승점 15점 도달 시 최종 라운드 처리, 최종 승자 판정이 공식 규칙대로 동작한다."
+  - id: "REQ-004"
     title: "서버 권위 기반 실시간 동기화"
-    status: pending
+    status: todo
+    priority: "P0"
     attempts: 0
-  - id: REQ-005
+    acceptance: "모든 규칙 판정은 서버에서 이루어지며, 클라이언트는 서버가 브로드캐스트한 상태만 반영한다. 조작된 클라이언트 요청으로 불가능한 상태(부정 이득)를 만들 수 없다."
+  - id: "REQ-005"
     title: "재접속 복귀"
-    status: pending
+    status: todo
+    priority: "P0"
     attempts: 0
-  - id: REQ-006
+    acceptance: "플레이어가 네트워크 문제로 연결이 끊어져도, 같은 방 코드로 재접속하면 게임 상태(턴, 보드, 보유 카드/토큰)를 그대로 이어받는다."
+  - id: "REQ-006"
     title: "퍼블릭 매칭 (불특정 다수)"
-    status: pending
+    status: todo
+    priority: "P1"
     attempts: 0
-  - id: REQ-007
+    acceptance: "(MVP 이후) 방 코드 없이도 대기열에 들어가면 자동으로 2~4인이 매칭되어 게임이 시작된다."
+  - id: "REQ-007"
     title: "구글 소셜 로그인 (게스트 플레이 유지)"
-    status: pending
+    status: todo
+    priority: "P2"
     attempts: 0
-  - id: REQ-008
+    acceptance: "구글 계정으로 로그인하면 전적/레벨이 서버에 귀속되어 저장되고, 로그인하지 않아도 기존과 동일하게 방 코드로 게스트 플레이가 100% 가능하다 (로그인은 선택 사항이며 게임 플레이를 막지 않는다)."
+  - id: "REQ-008"
     title: "경험치 기반 레벨 시스템"
-    status: pending
+    status: todo
+    priority: "P2"
     attempts: 0
-  - id: REQ-009
+    acceptance: "로그인한 사용자는 대전 종료 시 경험치를 획득하고, 누적 경험치 임계값에 따라 레벨이 상승하며, 현재 레벨과 전적이 프로필에 표시된다. 승패와 무관하게 참여만으로도 경험치가 쌓인다. (REQ-007에 의존)"
+  - id: "REQ-009"
     title: "NPC 대전 모드 (싱글플레이)"
-    status: pending
+    status: todo
+    priority: "P2"
     attempts: 0
+    acceptance: "플레이어가 쉬움/보통/어려움 중 난이도를 선택해 NPC 1인 이상과 단독으로 한 판을 끝까지 플레이할 수 있고, 난이도에 따라 NPC의 의사결정 전략(토큰 선택, 카드 구매 우선순위 등)이 달라진다."
+  - id: "REQ-010"
+    title: "비공개 포켓몬 테마 페이지 (비밀번호 보호)"
+    status: in-progress
+    priority: "P1"
+    attempts: 1
+    note: "접근 제어(비밀번호→토큰, /private 네임스페이스)는 완료. 카드 비주얼 적용은 REQ-003(카드 보드 UI)이 생긴 뒤 pokemonArt.ts 매핑을 연결해야 done."
+    acceptance: "비밀번호를 입력하지 않거나 틀린 비밀번호로는 비공개 라우트의 방 생성·입장·조회 요청이 모두 거부된다. 올바른 비밀번호를 입력하면 서버가 토큰을 발급하고, 이후 요청(HTTP/소켓)은 이 토큰으로 인증되며 브라우저에 영구 저장되어 재방문 시 재입력이 필요 없다. 이 라우트에서 생성된 방의 카드는 PokeAPI 공식 아트워크로 표시되며(카드 색상→포켓몬 타입 결정적 매핑), 기존 공개 라우트(REQ-001~005)의 화면과 데이터는 변경되지 않는다."

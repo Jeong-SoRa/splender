@@ -11,3 +11,6 @@ coverage/
 .omc/*
 !.omc/skills/
 **/.omc/
+
+# harness-interview render backups
+.harness-backup/

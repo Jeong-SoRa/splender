@@ -1,4 +1,4 @@
-import type { Server } from 'socket.io';
+import type { Namespace, Server } from 'socket.io';
 import {
   NotEnoughPlayersError,
   RoomFullError,
@@ -34,7 +34,7 @@ function toErrorCode(error: unknown): string {
   throw error;
 }
 
-export function attachRoomHandlers(io: Server, roomManager: RoomManager): void {
+export function attachRoomHandlers(io: Server | Namespace, roomManager: RoomManager): void {
   io.on('connection', (socket) => {
     socket.on('room:create', (payload: CreateRoomPayload, ack: (room: unknown) => void) => {
       const room = roomManager.createRoom(payload.hostName);
