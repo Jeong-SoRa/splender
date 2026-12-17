@@ -1,0 +1,17 @@
+# 인터뷰 상태 — 재개/재인터뷰 시 이 파일과 harness-seed.yaml을 읽는다
+ambiguity: 0.198
+clarity:
+  goal: 0.85
+  topology: 0.8
+  stack: 0.7
+  autonomy: 0.8
+  permission: 0.8
+  verification: 0.8
+  traceability: 0.8
+  team: 0.85
+  cost: 0.8
+  mcp_memory: 0.8
+open_questions:
+  - 호스팅 업체 최종 선정(Railway/Render/Fly.io)에 따라 CI/CD(ci_gate) 재검토 필요
+  - 프로젝트가 커져 팀원이 늘거나 확장팩/듀얼 구현이 본격화되면 traceability.yaml 재도입 검토
+  - 로그인(Google OAuth)·영속 저장소 도입 시 permission.network 허용 범위와 verification 테스트 범위(인증 플로우 포함 여부)를 그 시점에 재검토

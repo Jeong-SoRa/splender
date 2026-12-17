@@ -1,0 +1,38 @@
+# 랄프 루프 작업 원장 — spec-seed REQ에서 생성
+tasks:
+  - id: REQ-001
+    title: "방 코드로 방 생성/입장"
+    status: done
+    attempts: 1
+  - id: REQ-002
+    title: "2~4인 플레이어 슬롯 관리"
+    status: done
+    attempts: 1
+  - id: REQ-003
+    title: "스플랜더 원조 규칙 엔진"
+    status: pending
+    attempts: 0
+  - id: REQ-004
+    title: "서버 권위 기반 실시간 동기화"
+    status: pending
+    attempts: 0
+  - id: REQ-005
+    title: "재접속 복귀"
+    status: pending
+    attempts: 0
+  - id: REQ-006
+    title: "퍼블릭 매칭 (불특정 다수)"
+    status: pending
+    attempts: 0
+  - id: REQ-007
+    title: "구글 소셜 로그인 (게스트 플레이 유지)"
+    status: pending
+    attempts: 0
+  - id: REQ-008
+    title: "경험치 기반 레벨 시스템"
+    status: pending
+    attempts: 0
+  - id: REQ-009
+    title: "NPC 대전 모드 (싱글플레이)"
+    status: pending
+    attempts: 0

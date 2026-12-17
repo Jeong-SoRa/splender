@@ -1,0 +1,21 @@
+{
+  "name": "@splender/server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Splender 백엔드 워크스페이스 (현재는 모노레포 툴체인 placeholder)",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run",
+    "lint": "eslint src"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "socket.io-client": "^4.8.4",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "socket.io": "^4.8.4"
+  }
+}

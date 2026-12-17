@@ -1,0 +1,27 @@
+# Ralph progress log — Splender MVP scaffolding
+
+Scope this run: REQ-001~005 (P0) only. REQ-006 (P1), REQ-007~009 (P2) deferred.
+Stack decided in harness-seed.yaml/spec-seed.yaml: TypeScript + React (apps/client) +
+Node.js/Socket.IO (apps/server), npm workspaces monorepo.
+
+## Iteration log
+(entries appended as stories complete)
+
+### REQ-001 — 방 코드로 방 생성/입장 (done)
+- apps/server/src/rooms.ts: RoomManager (createRoom/joinRoom, 4자리 코드 생성, RoomNotFoundError)
+- apps/server/src/socketServer.ts: Socket.IO room:create / room:join 핸들러 (attachRoomHandlers)
+- apps/server/src/index.ts: createApp()으로 HTTP+Socket.IO 서버 부트스트랩 (placeholder 제거)
+- apps/client/src/roomClient.ts: RoomClient 인터페이스 + createSocketRoomClient (socket.io-client)
+- apps/client/src/RoomScreen.tsx: 이름/코드 입력, 방 만들기/입장하기 UI, 에러 표시
+- apps/client/src/App.tsx: RoomScreen을 실제 소켓 클라이언트와 연결
+- 테스트: server 7개(rooms/socketServer/index), client 4개(App/RoomScreen) 전부 TDD(RED→GREEN)로 작성, jsdom+testing-library 테스트 환경 신규 구성
+- verify.sh(lint+test) 및 npm run build 전부 통과 확인
+
+### REQ-002 — 2~4인 플레이어 슬롯 관리 (done)
+- apps/server/src/rooms.ts: Room에 started 필드 추가, joinRoom 4명 초과 시 RoomFullError,
+  startGame(code) 추가 — 2명 미만이면 NotEnoughPlayersError
+- apps/server/src/socketServer.ts: room:start 핸들러 추가, 에러→코드 매핑을 테이블화
+  (ROOM_NOT_FOUND/ROOM_FULL/NOT_ENOUGH_PLAYERS)
+- apps/client/src/roomClient.ts: startGame(code) 추가
+- apps/client/src/RoomScreen.tsx: "게임 시작" 버튼, 시작 성공/실패(최소 인원 미달) 메시지 표시
+- 테스트: server 13개, client 6개 전부 TDD(RED→GREEN)로 작성, verify.sh+build 통과

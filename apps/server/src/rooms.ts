@@ -1,0 +1,114 @@
+export interface Player {
+  readonly id: string;
+  readonly name: string;
+}
+
+export interface Room {
+  readonly code: string;
+  readonly hostId: string;
+  readonly players: readonly Player[];
+  readonly started: boolean;
+}
+
+export class RoomNotFoundError extends Error {
+  constructor(code: string) {
+    super(`Room not found: ${code}`);
+    this.name = 'RoomNotFoundError';
+  }
+}
+
+export class RoomFullError extends Error {
+  constructor(code: string) {
+    super(`Room is full: ${code}`);
+    this.name = 'RoomFullError';
+  }
+}
+
+export class NotEnoughPlayersError extends Error {
+  constructor(code: string) {
+    super(`Not enough players to start room: ${code}`);
+    this.name = 'NotEnoughPlayersError';
+  }
+}
+
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const CODE_LENGTH = 4;
+const MIN_PLAYERS_TO_START = 2;
+const MAX_PLAYERS = 4;
+
+function generateCode(): string {
+  let code = '';
+  for (let i = 0; i < CODE_LENGTH; i += 1) {
+    code += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+  }
+  return code;
+}
+
+function generatePlayerId(): string {
+  return `player-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+interface MutableRoom {
+  code: string;
+  hostId: string;
+  players: Player[];
+  started: boolean;
+}
+
+export class RoomManager {
+  private readonly rooms = new Map<string, MutableRoom>();
+
+  createRoom(hostName: string): Room {
+    let code = generateCode();
+    while (this.rooms.has(code)) {
+      code = generateCode();
+    }
+
+    const host: Player = { id: generatePlayerId(), name: hostName };
+    const room: MutableRoom = { code, hostId: host.id, players: [host], started: false };
+    this.rooms.set(code, room);
+
+    return this.toRoom(room);
+  }
+
+  joinRoom(code: string, playerName: string): Room {
+    const room = this.getRoomOrThrow(code);
+
+    if (room.players.length >= MAX_PLAYERS) {
+      throw new RoomFullError(code);
+    }
+
+    room.players.push({ id: generatePlayerId(), name: playerName });
+
+    return this.toRoom(room);
+  }
+
+  startGame(code: string): Room {
+    const room = this.getRoomOrThrow(code);
+
+    if (room.players.length < MIN_PLAYERS_TO_START) {
+      throw new NotEnoughPlayersError(code);
+    }
+
+    room.started = true;
+
+    return this.toRoom(room);
+  }
+
+  private getRoomOrThrow(code: string): MutableRoom {
+    const room = this.rooms.get(code);
+    if (!room) {
+      throw new RoomNotFoundError(code);
+    }
+    return room;
+  }
+
+  private toRoom(room: MutableRoom): Room {
+    return {
+      code: room.code,
+      hostId: room.hostId,
+      players: [...room.players],
+      started: room.started,
+    };
+  }
+}

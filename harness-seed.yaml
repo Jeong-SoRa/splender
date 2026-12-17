@@ -1,0 +1,115 @@
+version: 1
+presets: [blank-pm]
+
+project:
+  name: splender
+  type: new
+  goal: "친구/지인이 웹 브라우저에서 실시간으로 2~4인 스플랜더 대전을 즐길 수 있는 가보용 서비스"
+  risk: normal
+
+topology:
+  kind: monorepo
+  services: []
+  contract_dir: null
+  inherit_common: false
+
+stack:
+  languages: [typescript]
+  frameworks: [react, node, socket.io]
+  build_cmd: "npm run build"
+  test_cmd: "npm test"
+  lint_cmd: "npm run lint"
+
+autonomy:
+  level: gated
+  bypass_permissions: forbidden
+
+permission:
+  sandbox: true
+  sandbox_auto_allow: false
+  deny_paths: [".env", ".env.*", "~/.ssh/**", ".git/**"]
+  deny_commands: ["rm -rf", "git push --force", "git push -f"]
+  network: allow
+
+verification:
+  verify_script: true
+  ci_gate: false
+  review_lenses: [correctness, security]
+  stop_hook_timeout_sec: 120
+
+traceability:
+  enabled: false
+  ledger: null
+  adr_dir: null
+  req_id_required: false
+
+team:
+  size: 1
+  sharing: personal
+  managed_settings: false
+
+cost:
+  model_policy: tiered
+  max_turns: 50
+  context_policy: compact-at-milestone
+
+mcp:
+  allowlist: []
+  approval: per-server
+
+memory:
+  enabled: true
+  max_lines: 150
+
+agents: []
+skills: []
+
+interview:
+  ambiguity: 0.198
+  clarity:
+    goal: 0.85
+    topology: 0.80
+    stack: 0.70
+    autonomy: 0.80
+    permission: 0.80
+    verification: 0.80
+    traceability: 0.80
+    team: 0.85
+    cost: 0.80
+    mcp_memory: 0.80
+  decisions:
+    - dimension: permission
+      decision: "표준 보수적 정책 — sandbox on(autoAllow off), .env/.git/.ssh deny, 일반 패키지 설치·네트워크는 허용"
+      rationale: "지인 대상 가보용 서비스라도 비밀값·배포 자격증명 유출은 막아야 하고, npm install 등 통상 개발 작업은 막으면 비효율적"
+      rejected: ["매번 승인 — 개발 속도 저하, 개인 프로젝트 규모에 과함"]
+    - dimension: verification
+      decision: "typecheck + lint + 규칙 엔진 단위테스트를 verify.sh에 결합"
+      rationale: "스플랜더 규칙 엔진(REQ-003)이 가장 버그 위험이 큰 영역이라 단위테스트로 커버. 풀 E2E/통합 테스트는 이번 범위에서 과함"
+      rejected: ["클라이언트-서버 동기화 통합/E2E 테스트까지 포함 — 구축 비용 대비 개인 프로젝트 규모에 안 맞음"]
+    - dimension: autonomy
+      decision: gated
+      rationale: "일반 구현/리팩터링은 자율 진행하되, 삭제·배포·의존성 추가/제거 같은 위험 작업만 승인받는 균형"
+      rejected: ["auto — 아직 검증 게이트가 가볍고 1인 개발이라 안전장치 필요", "ask — 개발 속도 저하"]
+    - dimension: cost
+      decision: "작업별 모델 차등 (탐색=빠른 모델, 구현=표준, 어려운 추론=고성능)"
+      rationale: "별도 예산 상한 요구 없음, 비용/품질 균형이 기본값으로 충분"
+      rejected: ["항상 표준 모델만 — 어려운 추론(동기화/재접속 로직)에서 품질 저하 우려"]
+    - dimension: mcp_memory
+      decision: "MCP 서버 추가 없이 최소로 시작, 프로젝트 메모리(.omc/project-memory.json)는 계속 축적"
+      rationale: "현재 필요한 외부 연동이 없음 (REQ 범위에 서드파티 API 없음)"
+      rejected: []
+    - dimension: traceability
+      decision: "traceability.yaml 생성 안 함, spec-seed의 REQ ID·tasks.yaml만 유지"
+      rationale: "1인 개인 프로젝트 규모에 REQ→코드→테스트 공식 추적 원장은 과함"
+      rejected: ["traceability.yaml 도입 — 유지보수 오버헤드가 이익보다 큼"]
+    - dimension: team
+      decision: "personal 공유 범위, managed settings 없음"
+      rationale: "혼자 사용하는 개인 프로젝트"
+      rejected: ["project 공유 — 공유할 팀원이 없음"]
+  assumptions:
+    - "기술 스택 TypeScript + React(client) + Node.js/Socket.IO(server), monorepo(apps/client, apps/server) — spec-seed 아키텍처 결정과 동일 가정 (사용자가 'Claude 권장대로' 선택)"
+    - "build/test/lint 명령은 npm 스크립트 기준으로 가정 — 실제 package.json 작성 시 확정"
+  open_questions:
+    - "호스팅 업체 최종 선정(Railway/Render/Fly.io)에 따라 CI/CD(ci_gate) 재검토 필요"
+    - "프로젝트가 커져 팀원이 늘거나 확장팩/듀얼 구현이 본격화되면 traceability.yaml 재도입 검토"
+    - "로그인(Google OAuth)·영속 저장소 도입 시 permission.network 허용 범위와 verification 테스트 범위(인증 플로우 포함 여부)를 그 시점에 재검토"
