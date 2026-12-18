@@ -15,9 +15,10 @@ tasks:
     acceptance: "방에 2~4명이 모이면 게임을 시작할 수 있고, 인원이 2명 미만이면 시작할 수 없다."
   - id: "REQ-003"
     title: "스플랜더 원조 규칙 엔진"
-    status: todo
+    status: done
     priority: "P0"
-    attempts: 0
+    attempts: 1
+    note: "apps/server/src/game/**의 순수 규칙 엔진으로 구현(75개 테스트, TDD RED→GREEN). 소켓/룸 연동 및 클라이언트 보드 UI는 REQ-004(서버 권위 실시간 동기화) 범위."
     acceptance: "토큰 획득(동일 3색/동일 2개 규칙), 카드 구매, 카드 예약(골드 토큰 포함), 귀족 방문, 승점 15점 도달 시 최종 라운드 처리, 최종 승자 판정이 공식 규칙대로 동작한다."
   - id: "REQ-004"
     title: "서버 권위 기반 실시간 동기화"

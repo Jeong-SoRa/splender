@@ -55,3 +55,38 @@ Node.js/Socket.IO (apps/server), npm workspaces monorepo.
 - 운영 참고: PRIVATE_PAGE_PASSWORD는 .claude 가드레일상 이 세션에서 .env 파일을 직접 쓸 수
   없어 .env.example을 만들지 못했음 — 배포 시 apps/server의 환경변수로 PRIVATE_PAGE_PASSWORD를
   직접 설정할 것 (PORT와 함께)
+
+### REQ-003 — 스플랜더 원조 규칙 엔진 (done — 순수 엔진만, 소켓/UI 연동은 REQ-004)
+- apps/server/src/game/colors.ts: GemColor(5색)+GOLD 공통 타입 (pokemonArt.ts도 이걸 재사용하도록 리팩터)
+- apps/server/src/game/cards.ts: 레벨1~3 카드 90장(레벨당 색상별 8/6/4장 균등) 데이터 주도 생성,
+  카드는 자신의 보너스색을 원가로 요구하지 않음. 레벨2/30/20장, 점수 상한 1/3/5
+- apps/server/src/game/nobles.ts: 귀족 10장(3색×4개 요구 5장 + 4색×3개 요구 5장, 각 3점)
+- apps/server/src/game/state.ts: GameState/PlayerGameState 타입, MAX_TOKENS_IN_HAND=10,
+  advanceTurn/getPlayer/getCurrentPlayer/tokenTotal/cardBonusCount 헬퍼
+- apps/server/src/game/setup.ts: setupGame(players) — 인원수별 보석 토큰(2인4/3인5/4인7,
+  골드 항상5), 레벨별 덱 셔플+4장 공개, 귀족 (인원+1)장 공개. 지원 인원 외(1/5명)는 에러
+- apps/server/src/game/tokens.ts: takeTokens(3색 다른색 또는 잔여4개 이상인 동일색 2개),
+  보유 10개 초과 시 pendingDiscard로 턴을 막고 discardTokens로 해소해야 턴 진행
+- apps/server/src/game/purchase.ts: purchaseCard — 공개 카드/예약 카드 구매, 보유 보너스카드로
+  원가 할인 후 부족분은 골드로 자동 충당, 구매 불가 시 InsufficientFundsError, 보드 자동 보충
+- apps/server/src/game/reserve.ts: reserveBoardCard/reserveFromDeck — 예약 최대 3장
+  (ReservationLimitError), 골드 잔량 있으면 1개 지급(지급으로 10개 초과 시 역시 discard 필요)
+- apps/server/src/game/nobleVisit.ts: qualifyingNobles/visitNoble — 보유 보너스카드가 요구를
+  만족하는 귀족 자동 판정, 동시 충족 시 선택 가능(미지정 시 첫 번째 자동 선택)
+- apps/server/src/game/endgame.ts: evaluateEndOfTurn — 15점 도달 시 해당 플레이어를
+  finalRoundTriggeredBy로 기록만 하고 즉시 끝내지 않음, 턴 순서가 그 플레이어에게 다시
+  돌아오는 시점에 종료. determineWinner — 최고 점수, 동점 시 보유 카드 수가 적은 쪽 승리
+- 테스트: data/setup/tokens/purchase/reserve/nobleVisit/endgame/integration 8개 파일
+  66개 신규(기존 9개 포함 server 총 75개) 전부 TDD(RED→GREEN), 액션들을 실제로 체인시키는
+  integration.test.ts로 상호운용성까지 확인
+- 버그 수정: apps/server/tsconfig.json의 exclude가 "src/__tests__/**"만 막고 있어 새로
+  만든 중첩 "src/game/__tests__/**"가 빌드에 포함되어 dist/로 컴파일됨 → vitest가 컴파일된
+  .js 테스트까지 주워서 "Vitest cannot be imported in CJS" 오류 발생. exclude를
+  "**/__tests__/**"로 넓혀 해결 (dist/game 산출물 수동 삭제 후 재검증)
+- 데이터 출처 고지: 카드 90장/귀족 10장의 정확한 수치는 원작 실물 카드를 대조해 베낀 것이
+  아니라, 공식 규칙의 구조(레벨별 장수·점수대·원가 패턴·귀족 요구치 총합)를 따라 결정적으로
+  생성한 근사 데이터임. 규칙(토큰/구매/예약/귀족/종료 판정 로직)은 전부 공식 그대로 정확하지만,
+  카드 한 장 한 장의 숫자가 실제 보드게임과 100% 일치한다는 보장은 없음 — 데이터 주도 구조라
+  나중에 정확한 카드 목록으로 교체해도 엔진 로직은 그대로 재사용 가능
+- 미결: 이 엔진은 socketServer.ts/RoomScreen과 아직 연결 안 됨 (REQ-004 "서버 권위 기반
+  실시간 동기화"에서 방 생성/입장 흐름에 게임 세션을 연결하고 액션을 소켓 이벤트로 노출할 예정)

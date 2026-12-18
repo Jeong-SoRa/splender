@@ -14,5 +14,5 @@
     "declaration": false
   },
   "include": ["src"],
-  "exclude": ["src/__tests__/**"]
+  "exclude": ["**/__tests__/**"]
 }

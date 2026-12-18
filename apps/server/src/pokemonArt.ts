@@ -1,4 +1,6 @@
-export type CardColor = 'diamond' | 'sapphire' | 'emerald' | 'ruby' | 'onyx';
+import type { GemColor } from './game/colors';
+
+export type CardColor = GemColor;
 
 type PokemonType = 'fairy' | 'water' | 'grass' | 'fire' | 'rock';
 
