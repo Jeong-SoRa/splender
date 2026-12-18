@@ -6,7 +6,7 @@
   "description": "Splender 프론트엔드 워크스페이스 (현재는 모노레포 툴체인 placeholder)",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node scripts/copy-spa-fallback.mjs",
     "test": "vitest run",
     "lint": "eslint src"
   },
