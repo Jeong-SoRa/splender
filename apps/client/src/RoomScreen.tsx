@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import GameBoard from './GameBoard';
 import type { Room, RoomClient } from './roomClient';
 
 interface RoomScreenProps {
@@ -9,12 +10,14 @@ function RoomScreen({ roomClient }: RoomScreenProps) {
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
   const [room, setRoom] = useState<Room | null>(null);
+  const [myPlayerId, setMyPlayerId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function handleCreateRoom(): Promise<void> {
     setError(null);
     const created = await roomClient.createRoom(name);
     setRoom(created);
+    setMyPlayerId(created.players[0].id);
   }
 
   async function handleJoinRoom(): Promise<void> {
@@ -22,6 +25,7 @@ function RoomScreen({ roomClient }: RoomScreenProps) {
     try {
       const joined = await roomClient.joinRoom(code, name);
       setRoom(joined);
+      setMyPlayerId(joined.players[joined.players.length - 1].id);
     } catch {
       setError('존재하지 않는 방 코드입니다.');
     }
@@ -66,7 +70,7 @@ function RoomScreen({ roomClient }: RoomScreenProps) {
             ))}
           </ul>
           {room.started ? (
-            <p>게임이 시작되었습니다.</p>
+            myPlayerId && <GameBoard gameClient={roomClient} myPlayerId={myPlayerId} />
           ) : (
             <button type="button" onClick={handleStartGame}>
               게임 시작

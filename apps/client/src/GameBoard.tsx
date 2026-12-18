@@ -1,0 +1,204 @@
+import { useEffect, useState } from 'react';
+import type { GameCard, GameState, RoomClient } from './roomClient';
+
+interface GameBoardProps {
+  gameClient: RoomClient;
+  myPlayerId: string;
+}
+
+const LEVELS = [1, 2, 3] as const;
+const GEM_COLORS = ['diamond', 'sapphire', 'emerald', 'ruby', 'onyx'] as const;
+const DISCARD_COLORS: readonly string[] = [...GEM_COLORS, 'gold'];
+
+function formatCost(card: GameCard): string {
+  return Object.entries(card.cost)
+    .map(([color, amount]) => `${color} ${amount}`)
+    .join(', ');
+}
+
+function GameBoard({ gameClient, myPlayerId }: GameBoardProps) {
+  const [state, setState] = useState<GameState | null>(null);
+  const [selectedColors, setSelectedColors] = useState<string[]>([]);
+  const [discardAmounts, setDiscardAmounts] = useState<Record<string, string>>({});
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => gameClient.onGameState(setState), [gameClient]);
+
+  if (!state) {
+    return <p>게임 상태를 불러오는 중...</p>;
+  }
+
+  if (state.status === 'finished') {
+    const winner = state.players.find((p) => p.id === state.winnerId);
+    return <p>게임 종료! 승자: {winner?.name}</p>;
+  }
+
+  const myTurn = state.players[state.currentPlayerIndex]?.id === myPlayerId;
+  const myPendingDiscard =
+    state.pendingDiscard && state.pendingDiscard.playerId === myPlayerId ? state.pendingDiscard : null;
+  const myPlayer = state.players.find((p) => p.id === myPlayerId);
+
+  function toggleColor(color: string): void {
+    setSelectedColors((prev) =>
+      prev.includes(color) ? prev.filter((c) => c !== color) : [...prev, color],
+    );
+  }
+
+  async function handleTakeTokens(): Promise<void> {
+    setError(null);
+    try {
+      await gameClient.takeTokens(selectedColors);
+      setSelectedColors([]);
+    } catch {
+      setError('토큰을 가져올 수 없습니다.');
+    }
+  }
+
+  async function handlePurchase(cardId: string): Promise<void> {
+    setError(null);
+    try {
+      await gameClient.purchaseCard(cardId);
+    } catch {
+      setError('카드를 구매할 수 없습니다.');
+    }
+  }
+
+  async function handleReserve(cardId: string): Promise<void> {
+    setError(null);
+    try {
+      await gameClient.reserveBoardCard(cardId);
+    } catch {
+      setError('카드를 예약할 수 없습니다.');
+    }
+  }
+
+  async function handleDiscard(): Promise<void> {
+    setError(null);
+    const discard: Record<string, number> = {};
+    for (const [color, amount] of Object.entries(discardAmounts)) {
+      const parsed = Number(amount);
+      if (parsed > 0) {
+        discard[color] = parsed;
+      }
+    }
+    try {
+      await gameClient.discardTokens(discard);
+      setDiscardAmounts({});
+    } catch {
+      setError('반납 개수가 올바르지 않습니다.');
+    }
+  }
+
+  return (
+    <div>
+      <h2>게임 보드</h2>
+
+      <section>
+        <h3>은행</h3>
+        <ul>
+          {Object.entries(state.tokens).map(([color, amount]) => (
+            <li key={color}>
+              {color}: {amount}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section>
+        <h3>귀족</h3>
+        <ul>
+          {state.nobles.map((noble) => (
+            <li key={noble.id}>{noble.id}</li>
+          ))}
+        </ul>
+      </section>
+
+      {LEVELS.map((level) => (
+        <section key={level}>
+          <h3>레벨 {level} 카드</h3>
+          <ul>
+            {state.board[level].map((card, slotIndex) =>
+              card ? (
+                <li key={card.id}>
+                  {card.id} ({card.points}점, {formatCost(card)})
+                  {myTurn && (
+                    <>
+                      <button type="button" onClick={() => handlePurchase(card.id)}>
+                        구매 ({card.id})
+                      </button>
+                      <button type="button" onClick={() => handleReserve(card.id)}>
+                        예약 ({card.id})
+                      </button>
+                    </>
+                  )}
+                </li>
+              ) : (
+                <li key={`${level}-${slotIndex}-empty`}>(비어 있음)</li>
+              ),
+            )}
+          </ul>
+        </section>
+      ))}
+
+      {myTurn ? (
+        <section>
+          <h3>토큰 가져오기</h3>
+          {GEM_COLORS.map((color) => (
+            <label key={color}>
+              <input
+                type="checkbox"
+                checked={selectedColors.includes(color)}
+                onChange={() => toggleColor(color)}
+              />
+              {color}
+            </label>
+          ))}
+          <button type="button" onClick={handleTakeTokens}>
+            토큰 가져오기
+          </button>
+        </section>
+      ) : (
+        <p>상대방 차례입니다.</p>
+      )}
+
+      {myPendingDiscard && (
+        <section>
+          <h3>토큰 반납 ({myPendingDiscard.excess}개 필요)</h3>
+          {DISCARD_COLORS.map((color) => (
+            <div key={color}>
+              <label htmlFor={`discard-${color}`}>{color} 반납 개수</label>
+              <input
+                id={`discard-${color}`}
+                type="number"
+                min={0}
+                value={discardAmounts[color] ?? ''}
+                onChange={(e) =>
+                  setDiscardAmounts((prev) => ({ ...prev, [color]: e.target.value }))
+                }
+              />
+            </div>
+          ))}
+          <button type="button" onClick={handleDiscard}>
+            반납하기
+          </button>
+        </section>
+      )}
+
+      <section>
+        <h3>플레이어</h3>
+        <ul>
+          {state.players.map((player, index) => (
+            <li key={player.id}>
+              {player.name} {index === state.currentPlayerIndex ? '(현재 차례)' : ''}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {myPlayer && <p>내 토큰: {JSON.stringify(myPlayer.tokens)}</p>}
+      {error && <p>{error}</p>}
+    </div>
+  );
+}
+
+export default GameBoard;

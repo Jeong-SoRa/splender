@@ -22,9 +22,10 @@ tasks:
     acceptance: "토큰 획득(동일 3색/동일 2개 규칙), 카드 구매, 카드 예약(골드 토큰 포함), 귀족 방문, 승점 15점 도달 시 최종 라운드 처리, 최종 승자 판정이 공식 규칙대로 동작한다."
   - id: "REQ-004"
     title: "서버 권위 기반 실시간 동기화"
-    status: todo
+    status: done
     priority: "P0"
-    attempts: 0
+    attempts: 1
+    note: "GameManager로 방별 GameState 보관, 소켓은 room:create/join 성공 시에만 socket.data.playerId/roomCode를 바인딩(클라이언트는 자기 playerId를 보낼 방법이 구조적으로 없음), 모든 game:* 액션은 그 바인딩만 신뢰. 성공 시 io.to(code).emit('game:state', ...)로 방 전체에 브로드캐스트, 클라이언트(GameBoard)는 그 브로드캐스트만 반영하고 로컬 낙관적 업데이트는 하지 않음. verify.sh에 build(tsc) 단계 추가(테스트가 못 잡는 타입 에러가 두 번 통과돼서 발견)."
     acceptance: "모든 규칙 판정은 서버에서 이루어지며, 클라이언트는 서버가 브로드캐스트한 상태만 반영한다. 조작된 클라이언트 요청으로 불가능한 상태(부정 이득)를 만들 수 없다."
   - id: "REQ-005"
     title: "재접속 복귀"
@@ -61,5 +62,5 @@ tasks:
     status: in-progress
     priority: "P1"
     attempts: 1
-    note: "접근 제어(비밀번호→토큰, /private 네임스페이스)는 완료. 카드 비주얼 적용은 REQ-003(카드 보드 UI)이 생긴 뒤 pokemonArt.ts 매핑을 연결해야 done."
+    note: "접근 제어(비밀번호→토큰, /private 네임스페이스)는 완료. REQ-004로 카드 보드 UI(GameBoard)가 생겼지만 아직 카드 id를 텍스트로만 보여주고 PokeAPI 아트워크로 치환하지 않음 — 비공개 라우트에서만 pokemonArt.ts 매핑을 GameBoard에 연결해야 done."
     acceptance: "비밀번호를 입력하지 않거나 틀린 비밀번호로는 비공개 라우트의 방 생성·입장·조회 요청이 모두 거부된다. 올바른 비밀번호를 입력하면 서버가 토큰을 발급하고, 이후 요청(HTTP/소켓)은 이 토큰으로 인증되며 브라우저에 영구 저장되어 재방문 시 재입력이 필요 없다. 이 라우트에서 생성된 방의 카드는 PokeAPI 공식 아트워크로 표시되며(카드 색상→포켓몬 타입 결정적 매핑), 기존 공개 라우트(REQ-001~005)의 화면과 데이터는 변경되지 않는다."

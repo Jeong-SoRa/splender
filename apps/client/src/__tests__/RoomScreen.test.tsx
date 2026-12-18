@@ -9,6 +9,13 @@ function makeRoomClient(overrides: Partial<RoomClient> = {}): RoomClient {
     createRoom: vi.fn(),
     joinRoom: vi.fn(),
     startGame: vi.fn(),
+    onGameState: vi.fn().mockReturnValue(() => undefined),
+    takeTokens: vi.fn(),
+    discardTokens: vi.fn(),
+    purchaseCard: vi.fn(),
+    reserveBoardCard: vi.fn(),
+    reserveFromDeck: vi.fn(),
+    chooseNoble: vi.fn(),
     ...overrides,
   };
 }
@@ -105,8 +112,61 @@ describe('RoomScreen', () => {
 
     await user.click(screen.getByRole('button', { name: '게임 시작' }));
 
-    await waitFor(() => expect(screen.getByText('게임이 시작되었습니다.')).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByText('게임 상태를 불러오는 중...')).toBeInTheDocument(),
+    );
     expect(roomClient.startGame).toHaveBeenCalledWith('AB12');
+  });
+
+  it('passes the host\'s own player id down so the game board recognizes their turn', async () => {
+    const user = userEvent.setup();
+    const gameState = {
+      players: [
+        { id: 'p1', name: '호스트', tokens: {}, reserved: [], purchased: [], nobles: [] },
+        { id: 'p2', name: '참가자', tokens: {}, reserved: [], purchased: [], nobles: [] },
+      ],
+      tokens: {},
+      board: { 1: [null, null, null, null], 2: [null, null, null, null], 3: [null, null, null, null] },
+      decks: { 1: [], 2: [], 3: [] },
+      nobles: [],
+      currentPlayerIndex: 0,
+      finalRoundTriggeredBy: null,
+      winnerId: null,
+      status: 'in_progress' as const,
+      pendingDiscard: null,
+    };
+    const roomClient = makeRoomClient({
+      createRoom: vi.fn().mockResolvedValue({
+        code: 'AB12',
+        hostId: 'p1',
+        players: [{ id: 'p1', name: '호스트' }],
+        started: false,
+      }),
+      startGame: vi.fn().mockResolvedValue({
+        code: 'AB12',
+        hostId: 'p1',
+        players: [
+          { id: 'p1', name: '호스트' },
+          { id: 'p2', name: '참가자' },
+        ],
+        started: true,
+      }),
+      onGameState: vi.fn((listener) => {
+        listener(gameState);
+        return () => undefined;
+      }),
+    });
+
+    render(<RoomScreen roomClient={roomClient} />);
+
+    await user.type(screen.getByLabelText('내 이름'), '호스트');
+    await user.click(screen.getByRole('button', { name: '방 만들기' }));
+    await waitFor(() => expect(screen.getByText('AB12')).toBeInTheDocument());
+    await user.click(screen.getByRole('button', { name: '게임 시작' }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '토큰 가져오기' })).toBeInTheDocument(),
+    );
   });
 
   it('shows an error when starting the game without enough players', async () => {

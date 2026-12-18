@@ -1,5 +1,6 @@
 import { createServer as createHttpServer, type Server as HttpServer } from 'node:http';
 import { Server as SocketIOServer } from 'socket.io';
+import { GameManager } from './game/manager';
 import { createHttpRequestHandler } from './httpRouter';
 import { createPrivateAccessService } from './privateAccess';
 import { RoomManager } from './rooms';
@@ -10,6 +11,8 @@ export interface App {
   readonly io: SocketIOServer;
   readonly roomManager: RoomManager;
   readonly privateRoomManager: RoomManager;
+  readonly gameManager: GameManager;
+  readonly privateGameManager: GameManager;
 }
 
 export interface CreateAppOptions {
@@ -24,9 +27,11 @@ export function createApp(options: CreateAppOptions = {}): App {
   const io = new SocketIOServer(httpServer, { cors: { origin: '*' } });
 
   const roomManager = new RoomManager();
-  attachRoomHandlers(io, roomManager);
+  const gameManager = new GameManager();
+  attachRoomHandlers(io, roomManager, gameManager);
 
   const privateRoomManager = new RoomManager();
+  const privateGameManager = new GameManager();
   const privateNamespace = io.of('/private');
   privateNamespace.use((socket, next) => {
     const token = socket.handshake.auth?.token;
@@ -36,9 +41,9 @@ export function createApp(options: CreateAppOptions = {}): App {
     }
     next(new Error('UNAUTHORIZED'));
   });
-  attachRoomHandlers(privateNamespace, privateRoomManager);
+  attachRoomHandlers(privateNamespace, privateRoomManager, privateGameManager);
 
-  return { httpServer, io, roomManager, privateRoomManager };
+  return { httpServer, io, roomManager, privateRoomManager, gameManager, privateGameManager };
 }
 
 function main(): void {

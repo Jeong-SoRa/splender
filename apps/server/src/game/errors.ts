@@ -68,6 +68,13 @@ export class NobleNotQualifiedError extends Error {
   }
 }
 
+export class GameNotFoundError extends Error {
+  constructor(code: string) {
+    super(`No active game for room: ${code}`);
+    this.name = 'GameNotFoundError';
+  }
+}
+
 export class GameFinishedError extends Error {
   constructor() {
     super('The game has already finished');

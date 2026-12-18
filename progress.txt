@@ -90,3 +90,47 @@ Node.js/Socket.IO (apps/server), npm workspaces monorepo.
   나중에 정확한 카드 목록으로 교체해도 엔진 로직은 그대로 재사용 가능
 - 미결: 이 엔진은 socketServer.ts/RoomScreen과 아직 연결 안 됨 (REQ-004 "서버 권위 기반
   실시간 동기화"에서 방 생성/입장 흐름에 게임 세션을 연결하고 액션을 소켓 이벤트로 노출할 예정)
+
+### REQ-004 — 서버 권위 기반 실시간 동기화 (done)
+- apps/server/src/game/manager.ts: GameManager — 방 코드별로 GameState를 보관하며 REQ-003
+  엔진 함수들을 래핑. purchaseCard는 성공 후 자동으로 visitNoble(미지정 시 첫 번째 자동 선택)
+  과 evaluateEndOfTurn까지 체이닝해서 호출(귀족 방문·게임 종료를 클라이언트가 별도로 요청할
+  필요 없음)
+- apps/server/src/socketServer.ts (핵심 변경 — 서버 권위 보장의 실제 메커니즘):
+  - room:create/room:join 성공 시에만 socket.data.playerId/roomCode를 서버가 직접 바인딩하고
+    socket.join(code). 이후 모든 game:* 액션 payload에는 playerId 필드 자체가 없음 — 클라이언트가
+    "나는 다른 플레이어다"라고 주장할 방법이 프로토콜 구조상 존재하지 않음(사칭 채널 자체를 제거)
+  - room:create/join/start을 ack(호출자)뿐 아니라 io.to(code).emit('room:update', room)으로
+    방 전체에 브로드캐스트 — 이전엔 새 참가자/시작 소식을 다른 플레이어가 실시간으로 못 받았음
+  - room:start 성공 시 GameManager.startGame 호출 + 방 전체에 초기 game:state 브로드캐스트
+  - game:takeTokens/discardTokens/purchaseCard/reserveBoardCard/reserveFromDeck/chooseNoble
+    핸들러 추가 — socket.data로 바인딩된 신원으로만 GameManager 호출, 성공 시
+    io.to(roomCode).emit('game:state', ...)로 방 전체 브로드캐스트, 실패 시 호출자에게만 에러 ack
+  - 방에 join한 적 없는 소켓이 game:* 액션을 보내면 NOT_IN_ROOM으로 즉시 거부
+- apps/client/src/roomClient.ts: GameState/GameCard/GameNoble 타입 추가, onGameState(구독)와
+  takeTokens/discardTokens/purchaseCard/reserveBoardCard/reserveFromDeck/chooseNoble 추가.
+  room 소켓과 같은 커넥션을 그대로 재사용(새 연결을 만들면 서버의 신원 바인딩이 깨짐)
+- apps/client/src/GameBoard.tsx: 은행 토큰, 레벨별 공개 카드(구매/예약 버튼), 귀족, 플레이어
+  목록, 토큰 선택 UI, 반납(discard) UI, 종료 시 승자 표시. 상태는 전적으로 game:state
+  브로드캐스트만 반영 — 로컬 낙관적 업데이트 없음. 내 턴이 아니면 행동 버튼 자체를 숨김(서버가
+  어차피 거부하지만 UX상 혼동 방지)
+- apps/client/src/RoomScreen.tsx: 방 생성/입장 시 내 playerId를 기억해뒀다가 방이 시작되면
+  GameBoard로 전환하며 넘겨줌
+- 테스트: server 10개 추가(manager 5개 + socketServer 5개 — 사칭 불가·NOT_IN_ROOM·
+  NOT_PLAYER_TURN·room:update·game:state 브로드캐스트 검증 포함, 총 85개), client 8개 추가
+  (GameBoard 7개 + RoomScreen 보강, 총 22개) 전부 TDD(RED→GREEN)
+- 버그 수정: GameBoard.tsx의 `GEM_COLORS.concat('gold')`가 리터럴 유니언 타입 때문에
+  tsc에서 타입 에러(vitest는 esbuild 변환이라 타입체크를 안 해서 테스트는 계속 통과했음).
+  verify.sh가 lint+test만 돌고 build(tsc)는 안 돌려서 이런 타입 에러가 REQ-003(tsconfig
+  exclude 버그)에 이어 두 번째로 테스트 통과 상태에서 빌드만 깨지는 걸 발견 → verify.sh에
+  `npm run build` 단계를 추가해 앞으로는 한 번에 잡히게 함
+- 미결/한계:
+  - 비공개 라우트(REQ-010)의 GameBoard는 아직 카드 id를 텍스트로만 보여주고 PokeAPI 아트워크로
+    바꾸지 않음 — pokemonArt.ts 매핑을 비공개 라우트 전용으로 GameBoard에 연결하는 작업이 남음
+  - game:state 브로드캐스트가 덱(decks) 배열 전체를 포함해 보내므로, 개발자 도구 네트워크 탭을
+    보면 원칙적으로 앞으로 나올 카드 순서를 미리 알 수 있음(치팅으로 상태를 조작하는 건
+    불가능하지만, 숨겨진 정보를 엿보는 것은 막지 않음) — REQ-004 수용 기준인 "조작으로 불가능한
+    상태를 만들 수 없다"는 만족하지만, 완전한 정보 은닉(fog of war)은 범위 밖으로 남겨둠
+  - 귀족이 동시에 여러 장 충족될 때 클라이언트가 직접 선택하는 UI는 없음(서버가 자동으로
+    첫 번째를 선택). GameManager.chooseNoble과 socket game:chooseNoble은 이미 준비돼 있어
+    나중에 선택 UI만 추가하면 됨

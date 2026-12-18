@@ -1,4 +1,20 @@
 import type { Namespace, Server } from 'socket.io';
+import type { GemColor, TokenColor } from './game/colors';
+import {
+  CardNotFoundError,
+  DeckEmptyError,
+  GameFinishedError,
+  GameNotFoundError,
+  InsufficientBankTokensError,
+  InsufficientFundsError,
+  InvalidDiscardError,
+  InvalidTokenSelectionError,
+  NobleNotQualifiedError,
+  NotPlayerTurnError,
+  PendingDiscardError,
+  ReservationLimitError,
+} from './game/errors';
+import type { GameManager } from './game/manager';
 import {
   NotEnoughPlayersError,
   RoomFullError,
@@ -19,10 +35,46 @@ interface StartGamePayload {
   code: string;
 }
 
+interface TakeTokensPayload {
+  colors: GemColor[];
+}
+
+interface DiscardTokensPayload {
+  discard: Partial<Record<TokenColor, number>>;
+}
+
+interface PurchaseCardPayload {
+  cardId: string;
+}
+
+interface ReserveBoardCardPayload {
+  cardId: string;
+}
+
+interface ReserveFromDeckPayload {
+  level: 1 | 2 | 3;
+}
+
+interface ChooseNoblePayload {
+  nobleId: string;
+}
+
 const ERROR_CODES = [
   [RoomNotFoundError, 'ROOM_NOT_FOUND'],
   [RoomFullError, 'ROOM_FULL'],
   [NotEnoughPlayersError, 'NOT_ENOUGH_PLAYERS'],
+  [GameNotFoundError, 'GAME_NOT_FOUND'],
+  [GameFinishedError, 'GAME_FINISHED'],
+  [NotPlayerTurnError, 'NOT_PLAYER_TURN'],
+  [InvalidTokenSelectionError, 'INVALID_TOKEN_SELECTION'],
+  [InsufficientBankTokensError, 'INSUFFICIENT_BANK_TOKENS'],
+  [PendingDiscardError, 'PENDING_DISCARD'],
+  [InvalidDiscardError, 'INVALID_DISCARD'],
+  [CardNotFoundError, 'CARD_NOT_FOUND'],
+  [InsufficientFundsError, 'INSUFFICIENT_FUNDS'],
+  [ReservationLimitError, 'RESERVATION_LIMIT'],
+  [DeckEmptyError, 'DECK_EMPTY'],
+  [NobleNotQualifiedError, 'NOBLE_NOT_QUALIFIED'],
 ] as const;
 
 function toErrorCode(error: unknown): string {
@@ -34,17 +86,30 @@ function toErrorCode(error: unknown): string {
   throw error;
 }
 
-export function attachRoomHandlers(io: Server | Namespace, roomManager: RoomManager): void {
+export function attachRoomHandlers(
+  io: Server | Namespace,
+  roomManager: RoomManager,
+  gameManager: GameManager,
+): void {
   io.on('connection', (socket) => {
     socket.on('room:create', (payload: CreateRoomPayload, ack: (room: unknown) => void) => {
       const room = roomManager.createRoom(payload.hostName);
+      socket.data.playerId = room.players[0].id;
+      socket.data.roomCode = room.code;
+      void socket.join(room.code);
       ack(room);
+      io.to(room.code).emit('room:update', room);
     });
 
     socket.on('room:join', (payload: JoinRoomPayload, ack: (result: unknown) => void) => {
       try {
         const room = roomManager.joinRoom(payload.code, payload.playerName);
+        const joinedPlayer = room.players[room.players.length - 1];
+        socket.data.playerId = joinedPlayer.id;
+        socket.data.roomCode = room.code;
+        void socket.join(room.code);
         ack(room);
+        io.to(room.code).emit('room:update', room);
       } catch (error) {
         ack({ error: toErrorCode(error) });
       }
@@ -53,10 +118,88 @@ export function attachRoomHandlers(io: Server | Namespace, roomManager: RoomMana
     socket.on('room:start', (payload: StartGamePayload, ack: (result: unknown) => void) => {
       try {
         const room = roomManager.startGame(payload.code);
+        const gameState = gameManager.startGame(room.code, room.players);
         ack(room);
+        io.to(room.code).emit('room:update', room);
+        io.to(room.code).emit('game:state', gameState);
       } catch (error) {
         ack({ error: toErrorCode(error) });
       }
+    });
+
+    function boundIdentity(): { playerId: string; roomCode: string } | null {
+      const { playerId, roomCode } = socket.data as { playerId?: string; roomCode?: string };
+      if (typeof playerId !== 'string' || typeof roomCode !== 'string') {
+        return null;
+      }
+      return { playerId, roomCode };
+    }
+
+    function handleGameAction(
+      ack: (result: unknown) => void,
+      run: (identity: { playerId: string; roomCode: string }) => void,
+    ): void {
+      const identity = boundIdentity();
+      if (!identity) {
+        ack({ error: 'NOT_IN_ROOM' });
+        return;
+      }
+
+      try {
+        run(identity);
+        ack({ ok: true });
+        io.to(identity.roomCode).emit('game:state', gameManager.getState(identity.roomCode));
+      } catch (error) {
+        ack({ error: toErrorCode(error) });
+      }
+    }
+
+    socket.on('game:takeTokens', (payload: TakeTokensPayload, ack: (result: unknown) => void) => {
+      handleGameAction(ack, ({ playerId, roomCode }) => {
+        gameManager.takeTokens(roomCode, playerId, payload.colors);
+      });
+    });
+
+    socket.on(
+      'game:discardTokens',
+      (payload: DiscardTokensPayload, ack: (result: unknown) => void) => {
+        handleGameAction(ack, ({ playerId, roomCode }) => {
+          gameManager.discardTokens(roomCode, playerId, payload.discard);
+        });
+      },
+    );
+
+    socket.on(
+      'game:purchaseCard',
+      (payload: PurchaseCardPayload, ack: (result: unknown) => void) => {
+        handleGameAction(ack, ({ playerId, roomCode }) => {
+          gameManager.purchaseCard(roomCode, playerId, payload.cardId);
+        });
+      },
+    );
+
+    socket.on(
+      'game:reserveBoardCard',
+      (payload: ReserveBoardCardPayload, ack: (result: unknown) => void) => {
+        handleGameAction(ack, ({ playerId, roomCode }) => {
+          gameManager.reserveBoardCard(roomCode, playerId, payload.cardId);
+        });
+      },
+    );
+
+    socket.on(
+      'game:reserveFromDeck',
+      (payload: ReserveFromDeckPayload, ack: (result: unknown) => void) => {
+        handleGameAction(ack, ({ playerId, roomCode }) => {
+          gameManager.reserveFromDeck(roomCode, playerId, payload.level);
+        });
+      },
+    );
+
+    socket.on('game:chooseNoble', (payload: ChooseNoblePayload, ack: (result: unknown) => void) => {
+      handleGameAction(ack, ({ playerId, roomCode }) => {
+        gameManager.chooseNoble(roomCode, playerId, payload.nobleId);
+      });
     });
   });
 }

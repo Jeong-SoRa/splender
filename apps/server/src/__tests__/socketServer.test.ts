@@ -3,6 +3,7 @@ import type { AddressInfo } from 'node:net';
 import { Server } from 'socket.io';
 import { io as ioClient, type Socket as ClientSocket } from 'socket.io-client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { GameManager } from '../game/manager';
 import { RoomManager } from '../rooms';
 import { attachRoomHandlers } from '../socketServer';
 
@@ -15,7 +16,7 @@ describe('room socket handlers', () => {
   beforeEach(async () => {
     httpServer = createServer();
     io = new Server(httpServer);
-    attachRoomHandlers(io, new RoomManager());
+    attachRoomHandlers(io, new RoomManager(), new GameManager());
 
     await new Promise<void>((resolve) => httpServer.listen(0, resolve));
     const { port } = httpServer.address() as AddressInfo;
@@ -118,5 +119,96 @@ describe('room socket handlers', () => {
     );
 
     expect(result.error).toBe('NOT_ENOUGH_PLAYERS');
+  });
+
+  it('broadcasts room:update to every socket already in the room when someone else joins', async () => {
+    const host = connect();
+    const created = await new Promise<{ code: string }>((resolve) =>
+      host.emit('room:create', { hostName: '호스트' }, resolve),
+    );
+
+    const hostSawUpdate = new Promise<{ players: Array<{ name: string }> }>((resolve) =>
+      host.on('room:update', resolve),
+    );
+    const guest = connect();
+    await new Promise((resolve) =>
+      guest.emit('room:join', { code: created.code, playerName: '참가자' }, resolve),
+    );
+
+    const update = await hostSawUpdate;
+    expect(update.players.map((p) => p.name)).toEqual(['호스트', '참가자']);
+  });
+
+  it('broadcasts the initial game:state to everyone once the game starts', async () => {
+    const host = connect();
+    const guest = connect();
+    const created = await new Promise<{ code: string }>((resolve) =>
+      host.emit('room:create', { hostName: '호스트' }, resolve),
+    );
+    await new Promise((resolve) =>
+      guest.emit('room:join', { code: created.code, playerName: '참가자' }, resolve),
+    );
+
+    const guestSawState = new Promise<{ players: unknown[] }>((resolve) =>
+      guest.on('game:state', resolve),
+    );
+    host.emit('room:start', { code: created.code }, () => undefined);
+
+    const state = await guestSawState;
+    expect(state.players).toHaveLength(2);
+  });
+
+  it('lets the player whose turn it is take tokens and broadcasts the result to the room', async () => {
+    const host = connect();
+    const guest = connect();
+    const created = await new Promise<{ code: string }>((resolve) =>
+      host.emit('room:create', { hostName: '호스트' }, resolve),
+    );
+    await new Promise((resolve) =>
+      guest.emit('room:join', { code: created.code, playerName: '참가자' }, resolve),
+    );
+    await new Promise((resolve) => host.emit('room:start', { code: created.code }, resolve));
+    // drain the initial game:state broadcast triggered by room:start before listening
+    // for the one produced by the action below
+    await new Promise((resolve) => guest.once('game:state', resolve));
+
+    const guestSawState = new Promise<{ tokens: Record<string, number>; players: Array<{ tokens: Record<string, number> }> }>(
+      (resolve) => guest.once('game:state', resolve),
+    );
+    const ack = await new Promise<{ ok?: boolean; error?: string }>((resolve) =>
+      host.emit('game:takeTokens', { colors: ['diamond', 'sapphire', 'emerald'] }, resolve),
+    );
+
+    expect(ack.error).toBeUndefined();
+    const state = await guestSawState;
+    expect(state.players[0].tokens.diamond).toBe(1);
+  });
+
+  it('rejects taking tokens when it is not that socket-bound player\'s turn', async () => {
+    const host = connect();
+    const guest = connect();
+    const created = await new Promise<{ code: string }>((resolve) =>
+      host.emit('room:create', { hostName: '호스트' }, resolve),
+    );
+    await new Promise((resolve) =>
+      guest.emit('room:join', { code: created.code, playerName: '참가자' }, resolve),
+    );
+    await new Promise((resolve) => host.emit('room:start', { code: created.code }, resolve));
+
+    const result = await new Promise<{ error: string }>((resolve) =>
+      guest.emit('game:takeTokens', { colors: ['diamond', 'sapphire', 'emerald'] }, resolve),
+    );
+
+    expect(result.error).toBe('NOT_PLAYER_TURN');
+  });
+
+  it('rejects game actions from a socket that has not joined any room', async () => {
+    const stranger = connect();
+
+    const result = await new Promise<{ error: string }>((resolve) =>
+      stranger.emit('game:takeTokens', { colors: ['diamond', 'sapphire', 'emerald'] }, resolve),
+    );
+
+    expect(result.error).toBe('NOT_IN_ROOM');
   });
 });
