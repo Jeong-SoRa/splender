@@ -235,6 +235,63 @@ describe('RoomScreen', () => {
     );
   });
 
+  it('forwards a cardArtworkUrl resolver down to the game board', async () => {
+    const user = userEvent.setup();
+    const gameState = {
+      players: [
+        { id: 'p1', name: '호스트', tokens: {}, reserved: [], purchased: [], nobles: [] },
+      ],
+      tokens: {},
+      board: {
+        1: [
+          { id: 'L1-diamond-1', level: 1, bonus: 'diamond', points: 0, cost: {} },
+          null,
+          null,
+          null,
+        ],
+        2: [null, null, null, null],
+        3: [null, null, null, null],
+      },
+      decks: { 1: [], 2: [], 3: [] },
+      nobles: [],
+      currentPlayerIndex: 0,
+      finalRoundTriggeredBy: null,
+      winnerId: null,
+      status: 'in_progress' as const,
+      pendingDiscard: null,
+    };
+    const roomClient = makeRoomClient({
+      createRoom: vi.fn().mockResolvedValue({
+        code: 'AB12',
+        hostId: 'p1',
+        players: [{ id: 'p1', name: '호스트' }],
+        started: false,
+      }),
+      startGame: vi.fn().mockResolvedValue({
+        code: 'AB12',
+        hostId: 'p1',
+        players: [{ id: 'p1', name: '호스트' }],
+        started: true,
+      }),
+      onGameState: vi.fn((listener) => {
+        listener(gameState);
+        return () => undefined;
+      }),
+    });
+    const cardArtworkUrl = vi.fn().mockReturnValue('https://example.com/pikachu.png');
+
+    render(<RoomScreen roomClient={roomClient} cardArtworkUrl={cardArtworkUrl} />);
+
+    await user.type(screen.getByLabelText('내 이름'), '호스트');
+    await user.click(screen.getByRole('button', { name: '방 만들기' }));
+    await waitFor(() => expect(screen.getByText('AB12')).toBeInTheDocument());
+    await user.click(screen.getByRole('button', { name: '게임 시작' }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('img', { name: 'L1-diamond-1' })).toBeInTheDocument(),
+    );
+  });
+
   it('shows an error when starting the game without enough players', async () => {
     const user = userEvent.setup();
     const roomClient = makeRoomClient({

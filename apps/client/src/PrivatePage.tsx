@@ -1,7 +1,12 @@
 import { useMemo, useState } from 'react';
 import RoomScreen from './RoomScreen';
-import type { RoomClient } from './roomClient';
+import type { GameCard, RoomClient } from './roomClient';
 import { getStoredPrivateToken, setStoredPrivateToken } from './privateAccess';
+import { pokemonArtworkUrl, type CardColor } from './pokemonArt';
+
+function cardArtworkUrl(card: GameCard): string {
+  return pokemonArtworkUrl(card.bonus as CardColor, card.id);
+}
 
 interface PrivatePageProps {
   verifyPassword: (password: string) => Promise<string>;
@@ -27,7 +32,7 @@ function PrivatePage({ verifyPassword, createRoomClient }: PrivatePageProps) {
   }
 
   if (token && roomClient) {
-    return <RoomScreen roomClient={roomClient} />;
+    return <RoomScreen roomClient={roomClient} cardArtworkUrl={cardArtworkUrl} />;
   }
 
   return (

@@ -4,6 +4,7 @@ import type { GameCard, GameState, RoomClient } from './roomClient';
 interface GameBoardProps {
   gameClient: RoomClient;
   myPlayerId: string;
+  cardArtworkUrl?: (card: GameCard) => string;
 }
 
 const LEVELS = [1, 2, 3] as const;
@@ -16,7 +17,7 @@ function formatCost(card: GameCard): string {
     .join(', ');
 }
 
-function GameBoard({ gameClient, myPlayerId }: GameBoardProps) {
+function GameBoard({ gameClient, myPlayerId, cardArtworkUrl }: GameBoardProps) {
   const [state, setState] = useState<GameState | null>(null);
   const [selectedColors, setSelectedColors] = useState<string[]>([]);
   const [discardAmounts, setDiscardAmounts] = useState<Record<string, string>>({});
@@ -120,6 +121,7 @@ function GameBoard({ gameClient, myPlayerId }: GameBoardProps) {
             {state.board[level].map((card, slotIndex) =>
               card ? (
                 <li key={card.id}>
+                  {cardArtworkUrl && <img src={cardArtworkUrl(card)} alt={card.id} />}
                   {card.id} ({card.points}점, {formatCost(card)})
                   {myTurn && (
                     <>

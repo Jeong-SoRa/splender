@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import GameBoard from './GameBoard';
-import type { Room, RoomClient } from './roomClient';
+import type { GameCard, Room, RoomClient } from './roomClient';
 
 interface RoomScreenProps {
   roomClient: RoomClient;
+  cardArtworkUrl?: (card: GameCard) => string;
 }
 
-function RoomScreen({ roomClient }: RoomScreenProps) {
+function RoomScreen({ roomClient, cardArtworkUrl }: RoomScreenProps) {
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
   const [room, setRoom] = useState<Room | null>(null);
@@ -79,7 +80,13 @@ function RoomScreen({ roomClient }: RoomScreenProps) {
             ))}
           </ul>
           {room.started ? (
-            myPlayerId && <GameBoard gameClient={roomClient} myPlayerId={myPlayerId} />
+            myPlayerId && (
+              <GameBoard
+                gameClient={roomClient}
+                myPlayerId={myPlayerId}
+                cardArtworkUrl={cardArtworkUrl}
+              />
+            )
           ) : (
             <button type="button" onClick={handleStartGame}>
               게임 시작

@@ -136,4 +136,25 @@ describe('GameBoard', () => {
 
     expect(screen.getByText('게임 종료! 승자: 호스트')).toBeInTheDocument();
   });
+
+  it('renders board cards as plain text when no cardArtworkUrl resolver is given', () => {
+    const state = makeState();
+    const gameClient = makeGameClient(state);
+
+    render(<GameBoard gameClient={gameClient} myPlayerId="p1" />);
+
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+  });
+
+  it('renders an artwork image per board card when a cardArtworkUrl resolver is given', () => {
+    const state = makeState();
+    const gameClient = makeGameClient(state);
+    const cardArtworkUrl = vi.fn().mockReturnValue('https://example.com/pikachu.png');
+
+    render(<GameBoard gameClient={gameClient} myPlayerId="p1" cardArtworkUrl={cardArtworkUrl} />);
+
+    expect(cardArtworkUrl).toHaveBeenCalledWith(state.board[1][0]);
+    const image = screen.getByRole('img', { name: 'L1-diamond-1' });
+    expect(image).toHaveAttribute('src', 'https://example.com/pikachu.png');
+  });
 });

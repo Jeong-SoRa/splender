@@ -60,8 +60,8 @@ tasks:
     acceptance: "플레이어가 쉬움/보통/어려움 중 난이도를 선택해 NPC 1인 이상과 단독으로 한 판을 끝까지 플레이할 수 있고, 난이도에 따라 NPC의 의사결정 전략(토큰 선택, 카드 구매 우선순위 등)이 달라진다."
   - id: "REQ-010"
     title: "비공개 포켓몬 테마 페이지 (비밀번호 보호)"
-    status: in-progress
+    status: done
     priority: "P1"
-    attempts: 1
-    note: "접근 제어(비밀번호→토큰, /private 네임스페이스)는 완료. REQ-004로 카드 보드 UI(GameBoard)가 생겼지만 아직 카드 id를 텍스트로만 보여주고 PokeAPI 아트워크로 치환하지 않음 — 비공개 라우트에서만 pokemonArt.ts 매핑을 GameBoard에 연결해야 done."
+    attempts: 2
+    note: "접근 제어(비밀번호→토큰, /private 네임스페이스) + 카드 아트워크(PokeAPI) 적용까지 완료. GameBoard에 선택적 cardArtworkUrl prop을 추가해 비공개 라우트(PrivatePage)에서만 pokemonArt.ts 매핑을 주입, 공개 라우트(App.tsx)는 변경 없음."
     acceptance: "비밀번호를 입력하지 않거나 틀린 비밀번호로는 비공개 라우트의 방 생성·입장·조회 요청이 모두 거부된다. 올바른 비밀번호를 입력하면 서버가 토큰을 발급하고, 이후 요청(HTTP/소켓)은 이 토큰으로 인증되며 브라우저에 영구 저장되어 재방문 시 재입력이 필요 없다. 이 라우트에서 생성된 방의 카드는 PokeAPI 공식 아트워크로 표시되며(카드 색상→포켓몬 타입 결정적 매핑), 기존 공개 라우트(REQ-001~005)의 화면과 데이터는 변경되지 않는다."

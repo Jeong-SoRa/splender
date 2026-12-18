@@ -67,4 +67,66 @@ describe('PrivatePage', () => {
     expect(screen.getByLabelText('내 이름')).toBeInTheDocument();
     expect(createRoomClient).toHaveBeenCalledWith('stored-token');
   });
+
+  it('renders board cards with Pokemon artwork once a game is in progress', async () => {
+    window.localStorage.setItem(PRIVATE_TOKEN_STORAGE_KEY, 'stored-token');
+    const user = userEvent.setup();
+    const gameState = {
+      players: [{ id: 'p1', name: '호스트', tokens: {}, reserved: [], purchased: [], nobles: [] }],
+      tokens: {},
+      board: {
+        1: [
+          { id: 'L1-diamond-1', level: 1, bonus: 'diamond', points: 0, cost: {} },
+          null,
+          null,
+          null,
+        ],
+        2: [null, null, null, null],
+        3: [null, null, null, null],
+      },
+      decks: { 1: [], 2: [], 3: [] },
+      nobles: [],
+      currentPlayerIndex: 0,
+      finalRoundTriggeredBy: null,
+      winnerId: null,
+      status: 'in_progress' as const,
+      pendingDiscard: null,
+    };
+    const roomClient = {
+      ...makeRoomClient(),
+      createRoom: vi.fn().mockResolvedValue({
+        code: 'AB12',
+        hostId: 'p1',
+        players: [{ id: 'p1', name: '호스트' }],
+        started: false,
+      }),
+      startGame: vi.fn().mockResolvedValue({
+        code: 'AB12',
+        hostId: 'p1',
+        players: [{ id: 'p1', name: '호스트' }],
+        started: true,
+      }),
+      onGameState: vi.fn((listener: (state: typeof gameState) => void) => {
+        listener(gameState);
+        return () => undefined;
+      }),
+    };
+    const createRoomClient = vi.fn().mockReturnValue(roomClient);
+
+    render(
+      <PrivatePage verifyPassword={vi.fn()} createRoomClient={createRoomClient} />,
+    );
+
+    await user.type(screen.getByLabelText('내 이름'), '호스트');
+    await user.click(screen.getByRole('button', { name: '방 만들기' }));
+    await waitFor(() => expect(screen.getByText('AB12')).toBeInTheDocument());
+    await user.click(screen.getByRole('button', { name: '게임 시작' }));
+
+    await waitFor(() => {
+      const image = screen.getByRole('img', { name: 'L1-diamond-1' });
+      expect(image.getAttribute('src')).toMatch(
+        /^https:\/\/raw\.githubusercontent\.com\/PokeAPI\/sprites\/master\/sprites\/pokemon\/other\/official-artwork\/\d+\.png$/,
+      );
+    });
+  });
 });
