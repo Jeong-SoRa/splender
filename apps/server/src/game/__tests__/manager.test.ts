@@ -23,6 +23,15 @@ describe('GameManager', () => {
     expect(started.players.map((p) => p.id)).toEqual(['p1', 'p2']);
   });
 
+  it('hasGame reports whether a room currently has an active game', () => {
+    expect(manager.hasGame('AB12')).toBe(false);
+
+    manager.startGame('AB12', PLAYERS, { shuffle: identityShuffle });
+
+    expect(manager.hasGame('AB12')).toBe(true);
+    expect(manager.hasGame('ZZZZ')).toBe(false);
+  });
+
   it('throws GameNotFoundError for a room with no active game', () => {
     expect(() => manager.getState('ZZZZ')).toThrow(GameNotFoundError);
     expect(() => manager.takeTokens('ZZZZ', 'p1', ['diamond', 'sapphire', 'emerald'])).toThrow(

@@ -29,9 +29,10 @@ tasks:
     acceptance: "모든 규칙 판정은 서버에서 이루어지며, 클라이언트는 서버가 브로드캐스트한 상태만 반영한다. 조작된 클라이언트 요청으로 불가능한 상태(부정 이득)를 만들 수 없다."
   - id: "REQ-005"
     title: "재접속 복귀"
-    status: todo
+    status: done
     priority: "P0"
-    attempts: 0
+    attempts: 1
+    note: "room:create/join 시 서버가 playerId+reconnectToken을 호출자에게만 발급(브로드캐스트엔 미포함). 클라이언트는 localStorage에 방 코드별로 저장하고, 소켓이 재연결되면(connect 이벤트) 자동으로 room:rejoin 시도. 페이지 재로딩 등으로 소켓 자체가 새로 생긴 경우엔 '입장하기' 클릭 시 먼저 rejoinRoom을 시도하고 실패(토큰 없음/무효)해야 평범한 신규 입장으로 폴백."
     acceptance: "플레이어가 네트워크 문제로 연결이 끊어져도, 같은 방 코드로 재접속하면 게임 상태(턴, 보드, 보유 카드/토큰)를 그대로 이어받는다."
   - id: "REQ-006"
     title: "퍼블릭 매칭 (불특정 다수)"

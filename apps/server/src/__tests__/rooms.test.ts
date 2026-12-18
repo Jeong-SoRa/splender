@@ -61,4 +61,20 @@ describe('RoomManager', () => {
 
     expect(() => manager.startGame(created.code)).toThrow(NotEnoughPlayersError);
   });
+
+  it('getRoom returns the current snapshot of an existing room', () => {
+    const manager = new RoomManager();
+    const created = manager.createRoom('호스트');
+    manager.joinRoom(created.code, '참가자');
+
+    const fetched = manager.getRoom(created.code);
+
+    expect(fetched.players.map((p) => p.name)).toEqual(['호스트', '참가자']);
+  });
+
+  it('getRoom throws for an unknown code', () => {
+    const manager = new RoomManager();
+
+    expect(() => manager.getRoom('ZZZZ')).toThrow(RoomNotFoundError);
+  });
 });

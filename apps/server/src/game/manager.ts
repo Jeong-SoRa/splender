@@ -25,6 +25,10 @@ export class GameManager {
     return this.getStateOrThrow(code);
   }
 
+  hasGame(code: string): boolean {
+    return this.games.has(code);
+  }
+
   takeTokens(code: string, playerId: string, colors: readonly GemColor[]): GameState {
     const state = this.getStateOrThrow(code);
     applyTakeTokens(state, playerId, colors);

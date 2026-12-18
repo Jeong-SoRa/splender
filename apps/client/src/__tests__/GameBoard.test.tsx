@@ -40,7 +40,9 @@ function makeGameClient(state: GameState): RoomClient {
   return {
     createRoom: vi.fn(),
     joinRoom: vi.fn(),
+    rejoinRoom: vi.fn(),
     startGame: vi.fn(),
+    onRoomUpdate: vi.fn().mockReturnValue(() => undefined),
     onGameState: vi.fn((listener) => {
       listener(state);
       return () => undefined;

@@ -48,10 +48,17 @@ export interface GameState {
   readonly pendingDiscard: { readonly playerId: string; readonly excess: number } | null;
 }
 
+export interface RejoinResult {
+  readonly room: Room;
+  readonly playerId: string;
+}
+
 export interface RoomClient {
   createRoom(hostName: string): Promise<Room>;
   joinRoom(code: string, playerName: string): Promise<Room>;
+  rejoinRoom(code: string): Promise<RejoinResult | null>;
   startGame(code: string): Promise<Room>;
+  onRoomUpdate(listener: (room: Room) => void): () => void;
   onGameState(listener: (state: GameState) => void): () => void;
   takeTokens(colors: string[]): Promise<void>;
   discardTokens(discard: Record<string, number>): Promise<void>;
@@ -69,6 +76,40 @@ function isErrorResponse(value: unknown): value is RoomErrorResponse {
   return typeof value === 'object' && value !== null && 'error' in value;
 }
 
+interface JoinedRoomAck extends Room {
+  readonly playerId: string;
+  readonly reconnectToken: string;
+}
+
+interface StoredReconnect {
+  readonly playerId: string;
+  readonly reconnectToken: string;
+}
+
+function reconnectStorageKey(code: string): string {
+  return `splender:reconnect:${code}`;
+}
+
+function readStoredReconnect(code: string): StoredReconnect | null {
+  const raw = window.localStorage.getItem(reconnectStorageKey(code));
+  if (!raw) {
+    return null;
+  }
+  try {
+    return JSON.parse(raw) as StoredReconnect;
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredReconnect(code: string, stored: StoredReconnect): void {
+  window.localStorage.setItem(reconnectStorageKey(code), JSON.stringify(stored));
+}
+
+function clearStoredReconnect(code: string): void {
+  window.localStorage.removeItem(reconnectStorageKey(code));
+}
+
 export interface SocketRoomClientOptions {
   readonly namespace?: string;
   readonly token?: string;
@@ -78,21 +119,74 @@ export function createSocketRoomClient(url: string, options: SocketRoomClientOpt
   const target = options.namespace ? `${url}${options.namespace}` : url;
   const socket: Socket = io(target, options.token ? { auth: { token: options.token } } : undefined);
 
+  let activeRoomCode: string | null = null;
+  let lastGameState: GameState | null = null;
+
+  socket.on('game:state', (state: GameState) => {
+    lastGameState = state;
+  });
+
+  socket.on('connect', () => {
+    if (!activeRoomCode) {
+      return;
+    }
+    const stored = readStoredReconnect(activeRoomCode);
+    if (!stored) {
+      return;
+    }
+    socket.emit('room:rejoin', { reconnectToken: stored.reconnectToken }, () => undefined);
+  });
+
+  function handleJoinedAck(ack: JoinedRoomAck | RoomErrorResponse): Room {
+    if (isErrorResponse(ack)) {
+      throw new Error(ack.error);
+    }
+    const { playerId, reconnectToken, ...room } = ack;
+    activeRoomCode = room.code;
+    writeStoredReconnect(room.code, { playerId, reconnectToken });
+    return room;
+  }
+
   return {
     createRoom(hostName: string): Promise<Room> {
       return new Promise((resolve) => {
-        socket.emit('room:create', { hostName }, (room: Room) => resolve(room));
+        socket.emit('room:create', { hostName }, (ack: JoinedRoomAck) => {
+          resolve(handleJoinedAck(ack));
+        });
       });
     },
     joinRoom(code: string, playerName: string): Promise<Room> {
       return new Promise((resolve, reject) => {
-        socket.emit('room:join', { code, playerName }, (result: Room | RoomErrorResponse) => {
-          if (isErrorResponse(result)) {
-            reject(new Error(result.error));
-            return;
+        socket.emit('room:join', { code, playerName }, (ack: JoinedRoomAck | RoomErrorResponse) => {
+          try {
+            resolve(handleJoinedAck(ack));
+          } catch (error) {
+            reject(error);
           }
-          resolve(result);
         });
+      });
+    },
+    rejoinRoom(code: string): Promise<RejoinResult | null> {
+      const stored = readStoredReconnect(code);
+      if (!stored) {
+        return Promise.resolve(null);
+      }
+      return new Promise((resolve) => {
+        socket.emit(
+          'room:rejoin',
+          { reconnectToken: stored.reconnectToken },
+          (ack: JoinedRoomAck | RoomErrorResponse) => {
+            if (isErrorResponse(ack)) {
+              clearStoredReconnect(code);
+              resolve(null);
+              return;
+            }
+            const { playerId, reconnectToken, ...room } = ack;
+            activeRoomCode = room.code;
+            writeStoredReconnect(room.code, { playerId, reconnectToken });
+            resolve({ room, playerId });
+          },
+        );
       });
     },
     startGame(code: string): Promise<Room> {
@@ -106,8 +200,17 @@ export function createSocketRoomClient(url: string, options: SocketRoomClientOpt
         });
       });
     },
+    onRoomUpdate(listener: (room: Room) => void): () => void {
+      socket.on('room:update', listener);
+      return () => {
+        socket.off('room:update', listener);
+      };
+    },
     onGameState(listener: (state: GameState) => void): () => void {
       socket.on('game:state', listener);
+      if (lastGameState) {
+        listener(lastGameState);
+      }
       return () => {
         socket.off('game:state', listener);
       };

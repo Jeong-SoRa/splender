@@ -15,6 +15,7 @@ import {
   ReservationLimitError,
 } from './game/errors';
 import type { GameManager } from './game/manager';
+import type { ReconnectRegistry } from './reconnect';
 import {
   NotEnoughPlayersError,
   RoomFullError,
@@ -33,6 +34,10 @@ interface JoinRoomPayload {
 
 interface StartGamePayload {
   code: string;
+}
+
+interface RejoinRoomPayload {
+  reconnectToken: string;
 }
 
 interface TakeTokensPayload {
@@ -90,14 +95,17 @@ export function attachRoomHandlers(
   io: Server | Namespace,
   roomManager: RoomManager,
   gameManager: GameManager,
+  reconnectRegistry: ReconnectRegistry,
 ): void {
   io.on('connection', (socket) => {
     socket.on('room:create', (payload: CreateRoomPayload, ack: (room: unknown) => void) => {
       const room = roomManager.createRoom(payload.hostName);
-      socket.data.playerId = room.players[0].id;
+      const playerId = room.players[0].id;
+      socket.data.playerId = playerId;
       socket.data.roomCode = room.code;
       void socket.join(room.code);
-      ack(room);
+      const reconnectToken = reconnectRegistry.issueToken(room.code, playerId);
+      ack({ ...room, playerId, reconnectToken });
       io.to(room.code).emit('room:update', room);
     });
 
@@ -108,8 +116,30 @@ export function attachRoomHandlers(
         socket.data.playerId = joinedPlayer.id;
         socket.data.roomCode = room.code;
         void socket.join(room.code);
-        ack(room);
+        const reconnectToken = reconnectRegistry.issueToken(room.code, joinedPlayer.id);
+        ack({ ...room, playerId: joinedPlayer.id, reconnectToken });
         io.to(room.code).emit('room:update', room);
+      } catch (error) {
+        ack({ error: toErrorCode(error) });
+      }
+    });
+
+    socket.on('room:rejoin', (payload: RejoinRoomPayload, ack: (result: unknown) => void) => {
+      const resolved = reconnectRegistry.resolve(payload.reconnectToken);
+      if (!resolved) {
+        ack({ error: 'INVALID_RECONNECT_TOKEN' });
+        return;
+      }
+
+      try {
+        const room = roomManager.getRoom(resolved.code);
+        socket.data.playerId = resolved.playerId;
+        socket.data.roomCode = resolved.code;
+        void socket.join(resolved.code);
+        ack({ ...room, playerId: resolved.playerId, reconnectToken: payload.reconnectToken });
+        if (gameManager.hasGame(resolved.code)) {
+          socket.emit('game:state', gameManager.getState(resolved.code));
+        }
       } catch (error) {
         ack({ error: toErrorCode(error) });
       }

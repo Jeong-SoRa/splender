@@ -4,6 +4,7 @@ import { Server } from 'socket.io';
 import { io as ioClient, type Socket as ClientSocket } from 'socket.io-client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { GameManager } from '../game/manager';
+import { createReconnectRegistry } from '../reconnect';
 import { RoomManager } from '../rooms';
 import { attachRoomHandlers } from '../socketServer';
 
@@ -16,7 +17,7 @@ describe('room socket handlers', () => {
   beforeEach(async () => {
     httpServer = createServer();
     io = new Server(httpServer);
-    attachRoomHandlers(io, new RoomManager(), new GameManager());
+    attachRoomHandlers(io, new RoomManager(), new GameManager(), createReconnectRegistry());
 
     await new Promise<void>((resolve) => httpServer.listen(0, resolve));
     const { port } = httpServer.address() as AddressInfo;
@@ -210,5 +211,99 @@ describe('room socket handlers', () => {
     );
 
     expect(result.error).toBe('NOT_IN_ROOM');
+  });
+
+  it('issues a reconnectToken on create/join that is not leaked to other sockets in the room', async () => {
+    const host = connect();
+    const created = await new Promise<{ code: string; playerId: string; reconnectToken: string }>(
+      (resolve) => host.emit('room:create', { hostName: '호스트' }, resolve),
+    );
+    expect(typeof created.reconnectToken).toBe('string');
+    expect(typeof created.playerId).toBe('string');
+
+    const hostSawUpdate = new Promise<Record<string, unknown>>((resolve) =>
+      host.on('room:update', resolve),
+    );
+    const guest = connect();
+    const joined = await new Promise<{ reconnectToken: string }>((resolve) =>
+      guest.emit('room:join', { code: created.code, playerName: '참가자' }, resolve),
+    );
+    expect(typeof joined.reconnectToken).toBe('string');
+    expect(joined.reconnectToken).not.toBe(created.reconnectToken);
+
+    const update = await hostSawUpdate;
+    expect(update.reconnectToken).toBeUndefined();
+    expect(update.playerId).toBeUndefined();
+  });
+
+  it('restores a disconnected player\'s identity via room:rejoin so they can act on their own turn', async () => {
+    const host = connect();
+    const guest = connect();
+    const created = await new Promise<{ code: string; reconnectToken: string }>((resolve) =>
+      host.emit('room:create', { hostName: '호스트' }, resolve),
+    );
+    await new Promise((resolve) =>
+      guest.emit('room:join', { code: created.code, playerName: '참가자' }, resolve),
+    );
+    await new Promise((resolve) => host.emit('room:start', { code: created.code }, resolve));
+
+    host.disconnect();
+    const reconnectedHost = connect();
+    const rejoinAck = await new Promise<{ code?: string; error?: string }>((resolve) =>
+      reconnectedHost.emit(
+        'room:rejoin',
+        { reconnectToken: created.reconnectToken },
+        resolve,
+      ),
+    );
+    expect(rejoinAck.error).toBeUndefined();
+    expect(rejoinAck.code).toBe(created.code);
+
+    const actionAck = await new Promise<{ ok?: boolean; error?: string }>((resolve) =>
+      reconnectedHost.emit(
+        'game:takeTokens',
+        { colors: ['diamond', 'sapphire', 'emerald'] },
+        resolve,
+      ),
+    );
+    expect(actionAck.error).toBeUndefined();
+    expect(actionAck.ok).toBe(true);
+  });
+
+  it('pushes the current game:state privately to the reconnecting socket, preserving prior progress', async () => {
+    const host = connect();
+    const guest = connect();
+    const created = await new Promise<{ code: string; reconnectToken: string }>((resolve) =>
+      host.emit('room:create', { hostName: '호스트' }, resolve),
+    );
+    await new Promise((resolve) =>
+      guest.emit('room:join', { code: created.code, playerName: '참가자' }, resolve),
+    );
+    await new Promise((resolve) => host.emit('room:start', { code: created.code }, resolve));
+    await new Promise((resolve) =>
+      host.emit('game:takeTokens', { colors: ['diamond', 'sapphire', 'emerald'] }, resolve),
+    );
+
+    host.disconnect();
+    const reconnectedHost = connect();
+    const pushedState = new Promise<{ players: Array<{ tokens: Record<string, number> }> }>(
+      (resolve) => reconnectedHost.on('game:state', resolve),
+    );
+    await new Promise((resolve) =>
+      reconnectedHost.emit('room:rejoin', { reconnectToken: created.reconnectToken }, resolve),
+    );
+
+    const state = await pushedState;
+    expect(state.players[0].tokens.diamond).toBe(1);
+  });
+
+  it('rejects room:rejoin with an unknown token', async () => {
+    const stranger = connect();
+
+    const result = await new Promise<{ error: string }>((resolve) =>
+      stranger.emit('room:rejoin', { reconnectToken: 'not-a-real-token' }, resolve),
+    );
+
+    expect(result.error).toBe('INVALID_RECONNECT_TOKEN');
   });
 });

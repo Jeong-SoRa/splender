@@ -95,6 +95,10 @@ export class RoomManager {
     return this.toRoom(room);
   }
 
+  getRoom(code: string): Room {
+    return this.toRoom(this.getRoomOrThrow(code));
+  }
+
   private getRoomOrThrow(code: string): MutableRoom {
     const room = this.rooms.get(code);
     if (!room) {

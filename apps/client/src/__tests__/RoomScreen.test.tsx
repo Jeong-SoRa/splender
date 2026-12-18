@@ -8,7 +8,9 @@ function makeRoomClient(overrides: Partial<RoomClient> = {}): RoomClient {
   return {
     createRoom: vi.fn(),
     joinRoom: vi.fn(),
+    rejoinRoom: vi.fn().mockResolvedValue(null),
     startGame: vi.fn(),
+    onRoomUpdate: vi.fn().mockReturnValue(() => undefined),
     onGameState: vi.fn().mockReturnValue(() => undefined),
     takeTokens: vi.fn(),
     discardTokens: vi.fn(),
@@ -38,6 +40,70 @@ describe('RoomScreen', () => {
 
     await waitFor(() => expect(screen.getByText('AB12')).toBeInTheDocument());
     expect(roomClient.createRoom).toHaveBeenCalledWith('호스트');
+  });
+
+  it('live-updates the player list when the server broadcasts room:update', async () => {
+    const user = userEvent.setup();
+    let roomUpdateListener: ((room: unknown) => void) | undefined;
+    const roomClient = makeRoomClient({
+      createRoom: vi.fn().mockResolvedValue({
+        code: 'AB12',
+        hostId: 'p1',
+        players: [{ id: 'p1', name: '호스트' }],
+        started: false,
+      }),
+      onRoomUpdate: vi.fn((listener) => {
+        roomUpdateListener = listener;
+        return () => undefined;
+      }),
+    });
+
+    render(<RoomScreen roomClient={roomClient} />);
+
+    await user.type(screen.getByLabelText('내 이름'), '호스트');
+    await user.click(screen.getByRole('button', { name: '방 만들기' }));
+    await waitFor(() => expect(screen.getByText('AB12')).toBeInTheDocument());
+
+    roomUpdateListener?.({
+      code: 'AB12',
+      hostId: 'p1',
+      players: [
+        { id: 'p1', name: '호스트' },
+        { id: 'p2', name: '참가자' },
+      ],
+      started: false,
+    });
+
+    await waitFor(() => expect(screen.getByText('참가자')).toBeInTheDocument());
+  });
+
+  it('tries to resume a saved session before treating a room code as a brand-new join', async () => {
+    const user = userEvent.setup();
+    const roomClient = makeRoomClient({
+      rejoinRoom: vi.fn().mockResolvedValue({
+        room: {
+          code: 'AB12',
+          hostId: 'p1',
+          players: [
+            { id: 'p1', name: '호스트' },
+            { id: 'p2', name: '참가자' },
+          ],
+          started: true,
+        },
+        playerId: 'p2',
+      }),
+    });
+
+    render(<RoomScreen roomClient={roomClient} />);
+
+    await user.type(screen.getByLabelText('방 코드'), 'AB12');
+    await user.click(screen.getByRole('button', { name: '입장하기' }));
+
+    await waitFor(() =>
+      expect(screen.getByText('게임 상태를 불러오는 중...')).toBeInTheDocument(),
+    );
+    expect(roomClient.rejoinRoom).toHaveBeenCalledWith('AB12');
+    expect(roomClient.joinRoom).not.toHaveBeenCalled();
   });
 
   it('joins an existing room by code and shows the updated player list', async () => {

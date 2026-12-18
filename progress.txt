@@ -134,3 +134,43 @@ Node.js/Socket.IO (apps/server), npm workspaces monorepo.
   - 귀족이 동시에 여러 장 충족될 때 클라이언트가 직접 선택하는 UI는 없음(서버가 자동으로
     첫 번째를 선택). GameManager.chooseNoble과 socket game:chooseNoble은 이미 준비돼 있어
     나중에 선택 UI만 추가하면 됨
+
+### REQ-005 — 재접속 복귀 (done)
+- apps/server/src/reconnect.ts: createReconnectRegistry() — Map<token, {code, playerId}>만
+  관리하는 독립 모듈(privateAccess.ts와 같은 패턴). 토큰은 만료/1회성 없음 — 방이 서버 메모리에
+  있는 한 같은 토큰으로 몇 번이고 재접속 가능(MVP의 "서버 재시작 시 상태 소실 허용" 가정과 일치)
+- apps/server/src/rooms.ts: RoomManager.getRoom(code) 추가 — 재접속 시 방 스냅샷 조회용
+- apps/server/src/game/manager.ts: GameManager.hasGame(code) 추가 — 재접속 시 게임이 시작된
+  방인지 예외 없이 확인
+- apps/server/src/socketServer.ts:
+  - room:create/room:join 성공 시 ack에만 playerId+reconnectToken을 추가(방 전체에 보내는
+    room:update 브로드캐스트에는 포함 안 함 — 다른 플레이어가 내 재접속 토큰을 훔쳐서 내 행세를
+    할 수 없게 하기 위함, REQ-004의 사칭 방지 원칙을 토큰 발급에도 그대로 적용)
+  - room:rejoin 핸들러 추가 — 토큰을 레지스트리에서 찾아 socket.data.playerId/roomCode를
+    그 플레이어로 재바인딩. 성공하면 ack로 현재 방 정보를 돌려주고, 게임이 이미 시작된 방이면
+    그 소켓에게만(socket.emit, 브로드캐스트 아님) 현재 game:state를 바로 보내 턴/보드/토큰/
+    보유카드를 그대로 복원. 토큰이 유효하지 않으면 INVALID_RECONNECT_TOKEN
+- apps/client/src/roomClient.ts:
+  - createRoom/joinRoom 성공 시 받은 playerId+reconnectToken을 localStorage
+    (`splender:reconnect:<code>`)에 저장하고 activeRoomCode를 기억
+  - 소켓의 'connect' 이벤트(최초 연결뿐 아니라 네트워크 끊김 후 자동 재연결 때도 발생)마다
+    activeRoomCode에 저장된 토큰이 있으면 자동으로 room:rejoin 시도 — 사용자가 아무것도 안 해도
+    와이파이가 잠깐 끊겼다 붙으면 조용히 복구됨
+  - rejoinRoom(code) 추가 — 페이지를 새로고침해 JS 메모리가 날아간 경우를 위해, localStorage의
+    저장된 토큰으로 명시적으로 재접속 시도(없으면 네트워크 호출 없이 바로 null)
+  - onGameState에 "마지막으로 받은 state 리플레이" 캐시 추가 — room:rejoin의 ack와 그 직후의
+    game:state push가 거의 동시에 도착해도, GameBoard가 몇 ms 늦게 mount돼서 이벤트를 놓치는
+    경쟁 상태를 없앰(구독 시점에 이미 와있던 state를 즉시 재생)
+  - onRoomUpdate 추가 — 사실 REQ-004에서 서버는 이미 room:update를 방 전체에 쏘고 있었는데
+    클라이언트가 그걸 구독하는 코드가 없어서 호스트 화면이 다른 사람이 들어와도 안 바뀌는 구멍이
+    있었음. 이번에 같이 메움
+- apps/client/src/RoomScreen.tsx: onRoomUpdate 구독 추가. "입장하기"는 이제 먼저
+  rejoinRoom(code)을 시도하고, 성공하면(저장된 토큰이 있고 유효하면) 그 결과로 방/내 playerId를
+  복원 — 이름 입력도 필요 없음. 실패하거나 저장된 토큰이 아예 없으면 기존처럼 joinRoom(code, name)
+  으로 완전히 새 참가자 입장
+- 테스트: server 11개 추가(reconnect 4개 + rooms.getRoom 2개 + manager.hasGame 1개 +
+  socketServer 4개 — 토큰 비유출·사칭 정체성 복원·상태 보존·잘못된 토큰 거부, 총 96개),
+  client 2개 추가(room:update 실시간 반영 + 재접속 우선 시도, 총 24개) 전부 TDD(RED→GREEN)
+- 미결: 완전한 페이지 새로고침 후 "입장하기"를 누르려면 사용자가 방 코드를 다시 입력해야 함
+  (이름을 입력할 필요는 없지만, 코드 자체를 기억해서 알려줘야 재접속이 성립). 코드까지 자동으로
+  기억해 "이 방 다시 들어가기" 버튼을 보여주는 건 범위 밖으로 남겨둠

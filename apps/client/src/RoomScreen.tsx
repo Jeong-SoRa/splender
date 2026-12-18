@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import GameBoard from './GameBoard';
 import type { Room, RoomClient } from './roomClient';
 
@@ -13,6 +13,8 @@ function RoomScreen({ roomClient }: RoomScreenProps) {
   const [myPlayerId, setMyPlayerId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => roomClient.onRoomUpdate(setRoom), [roomClient]);
+
   async function handleCreateRoom(): Promise<void> {
     setError(null);
     const created = await roomClient.createRoom(name);
@@ -23,6 +25,13 @@ function RoomScreen({ roomClient }: RoomScreenProps) {
   async function handleJoinRoom(): Promise<void> {
     setError(null);
     try {
+      const resumed = await roomClient.rejoinRoom(code);
+      if (resumed) {
+        setRoom(resumed.room);
+        setMyPlayerId(resumed.playerId);
+        return;
+      }
+
       const joined = await roomClient.joinRoom(code, name);
       setRoom(joined);
       setMyPlayerId(joined.players[joined.players.length - 1].id);

@@ -5,7 +5,20 @@ import PrivatePage from '../PrivatePage';
 import { PRIVATE_TOKEN_STORAGE_KEY } from '../privateAccess';
 
 function makeRoomClient() {
-  return { createRoom: vi.fn(), joinRoom: vi.fn(), startGame: vi.fn() };
+  return {
+    createRoom: vi.fn(),
+    joinRoom: vi.fn(),
+    rejoinRoom: vi.fn(),
+    startGame: vi.fn(),
+    onRoomUpdate: vi.fn().mockReturnValue(() => undefined),
+    onGameState: vi.fn().mockReturnValue(() => undefined),
+    takeTokens: vi.fn(),
+    discardTokens: vi.fn(),
+    purchaseCard: vi.fn(),
+    reserveBoardCard: vi.fn(),
+    reserveFromDeck: vi.fn(),
+    chooseNoble: vi.fn(),
+  };
 }
 
 describe('PrivatePage', () => {

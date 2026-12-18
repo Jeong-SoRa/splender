@@ -3,6 +3,7 @@ import { Server as SocketIOServer } from 'socket.io';
 import { GameManager } from './game/manager';
 import { createHttpRequestHandler } from './httpRouter';
 import { createPrivateAccessService } from './privateAccess';
+import { createReconnectRegistry } from './reconnect';
 import { RoomManager } from './rooms';
 import { attachRoomHandlers } from './socketServer';
 
@@ -28,7 +29,7 @@ export function createApp(options: CreateAppOptions = {}): App {
 
   const roomManager = new RoomManager();
   const gameManager = new GameManager();
-  attachRoomHandlers(io, roomManager, gameManager);
+  attachRoomHandlers(io, roomManager, gameManager, createReconnectRegistry());
 
   const privateRoomManager = new RoomManager();
   const privateGameManager = new GameManager();
@@ -41,7 +42,12 @@ export function createApp(options: CreateAppOptions = {}): App {
     }
     next(new Error('UNAUTHORIZED'));
   });
-  attachRoomHandlers(privateNamespace, privateRoomManager, privateGameManager);
+  attachRoomHandlers(
+    privateNamespace,
+    privateRoomManager,
+    privateGameManager,
+    createReconnectRegistry(),
+  );
 
   return { httpServer, io, roomManager, privateRoomManager, gameManager, privateGameManager };
 }
