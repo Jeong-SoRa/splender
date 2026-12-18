@@ -82,9 +82,13 @@ interview:
     mcp_memory: 0.80
   decisions:
     - dimension: verification
-      decision: "ci_gate: true — Railway로 호스팅 확정, GitHub Actions(.github/workflows/harness-verify.yml)가 main push/PR마다 verify.sh(lint+test+build)만 실행. 배포 단계는 이 워크플로우에 넣지 않음(Railway 자체 GitHub 연동에 맡김)"
-      rationale: "호스팅 업체가 Railway로 확정되어 지난 open_question(호스팅 확정 시 ci_gate 재검토)이 해소됨. 배포는 CLAUDE.md 운영 규칙상 승인 필요한 위험 작업이라, CI는 검증까지만 자동화하고 배포 자동화는 범위에서 제외"
-      rejected: ["검증 + Railway 배포까지 CI에서 자동화 — 사람 확인 없이 배포가 진행되어 운영 규칙(배포는 승인 필요)과 충돌"]
+      decision: "ci_gate: true — GitHub Actions(.github/workflows/harness-verify.yml)가 main push/PR마다 verify.sh(lint+test+build)만 실행. 배포 단계는 이 워크플로우에 넣지 않음"
+      rationale: "호스팅 확정 시 ci_gate 재검토라는 지난 open_question이 해소됨. 배포는 CLAUDE.md 운영 규칙상 승인 필요한 위험 작업이라, CI는 검증까지만 자동화하고 배포 자동화는 범위에서 제외"
+      rejected: ["검증 + 배포까지 CI에서 자동화 — 사람 확인 없이 배포가 진행되어 운영 규칙(배포는 승인 필요)과 충돌"]
+    - dimension: topology
+      decision: "호스팅: Railway(월 최소 $5 유료)를 기각하고 backend=Render(무료 티어, 15분 비활성 시 슬립) / frontend=cafe24 기존 웹호스팅(정적 파일 FTP 업로드)으로 분리. VITE_SERVER_URL은 빌드 타임에 Render 도메인으로 고정, CORS는 서버가 이미 origin:'*'라 추가 설정 불필요. apps/client에 react-router 없이 window.location.pathname으로 /poke를 분기하므로, cafe24에 404→index.html 리라이트가 없어(확인됨) 빌드 시 dist/poke/index.html을 복제하는 postbuild 스텝(apps/client/scripts/copy-spa-fallback.mjs)을 추가해 직접 접속 404를 해결"
+      rationale: "가보용 개인 프로젝트라 월 비용 발생(Railway)보다 무료 조합(Render+기존 cafe24 호스팅)이 우선. Render 슬립으로 인한 재시작 시 인메모리 GameState 소실은 REQ-005 구현 시점에 이미 '서버 재시작 시 상태 소실 허용'으로 가정해둔 것과 충돌하지 않음"
+      rejected: ["Railway 유지 — 가입 크레딧 소진 후 월 $5 고정비, 무료 요구와 충돌", "cafe24 404 커스텀 페이지로 SPA fallback — 관리자패널에 해당 기능 없음을 확인(사용자 보고)"]
     - dimension: permission
       decision: "표준 보수적 정책 — sandbox on(autoAllow off), .env/.git/.ssh deny, 일반 패키지 설치·네트워크는 허용"
       rationale: "지인 대상 가보용 서비스라도 비밀값·배포 자격증명 유출은 막아야 하고, npm install 등 통상 개발 작업은 막으면 비효율적"

@@ -190,3 +190,20 @@ Node.js/Socket.IO (apps/server), npm workspaces monorepo.
   통합 1개 — PrivatePage→RoomScreen→GameBoard 전체 경로로 실제 PokeAPI URL 형식까지 검증,
   총 30개) 전부 TDD(RED→GREEN). verify.sh(lint+test+build) 전체 통과
 - REQ-010 완전히 done: 접근 제어(REQ-004 완료 시점)에 이어 카드 비주얼까지 마무리
+
+### 배포 결정 — 호스팅 Railway → Render(backend) + cafe24(frontend) 전환
+- Railway는 가입 크레딧($5) 소진 후 월 $5 고정비라 가보용 개인 프로젝트 요구(무료)와 충돌해 기각.
+  backend는 Render 무료 웹 서비스(15분 비활성 시 슬립 — 재시작 시 인메모리 GameState 소실은
+  REQ-005의 "서버 재시작 시 상태 소실 허용" 가정과 이미 일치), frontend는 기존 운영 중인
+  cafe24 웹호스팅에 정적 파일(FTP)로 업로드
+- cafe24 관리자패널에 404→index.html 커스텀 에러 페이지 기능이 없음을 확인(사용자 보고).
+  apps/client/src/App.tsx가 react-router 없이 window.location.pathname으로 /poke를 분기하는
+  구조라, /poke 직접 접속 시 정적 호스팅이 404를 내는 문제가 있었음
+- apps/client/scripts/copy-spa-fallback.mjs + package.json build 스크립트에 postbuild 스텝 추가:
+  vite build 후 dist/index.html을 dist/poke/index.html로 복제. Vite 기본 빌드가 절대경로
+  (/assets/...)를 쓰므로 서브폴더에 복제해도 asset 참조가 깨지지 않음
+- VITE_SERVER_URL은 빌드 타임에 Render 백엔드 도메인으로 고정해야 함(cafe24는 런타임 환경변수
+  주입 불가). CORS는 서버가 이미 origin: '*'라 추가 설정 없이 동작
+- harness-seed.yaml의 topology 차원에 이 결정과 근거·기각안을 기록, verification 결정 텍스트의
+  "Railway" 특정 문구도 호스팅 중립적으로 수정
+- 미결: frontend는 cafe24에 Git 연동이 없어 매 배포 시 수동 FTP 업로드 필요(자동화는 범위 밖)
