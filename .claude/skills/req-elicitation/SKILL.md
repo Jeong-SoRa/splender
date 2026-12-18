@@ -1,6 +1,6 @@
 ---
 name: req-elicitation
-description: 요구사항 인터뷰와 REQ 등록
+description: Use when 요구사항 인터뷰와 REQ 등록가 필요할 때. 요구사항 인터뷰와 REQ 등록 절차와 완료 기준을 제공한다.
 ---
 
 # req-elicitation

@@ -1,0 +1,17 @@
+# harness-interview 생성 — seed verification.ci_gate=true
+# 직접 수정하면 재렌더 때 .new 제안으로 돌아옵니다. 변경은 seed에서 하세요.
+name: harness-verify
+on: [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: install
+        run: npm ci
+      - name: verify
+        run: ./verify.sh

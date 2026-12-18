@@ -1,0 +1,7 @@
+# harness-interview .new 거부 기록 — 거부된 동일 제안은 재렌더 때 재생성하지 않는다.
+# 제안 내용이 바뀌면 다시 제안된다. 거부를 취소하려면 해당 항목을 지우세요.
+rejected:
+  - path: .github/workflows/harness-verify.yml
+    sha256: 38479661072154b99316236404fd87434bdca37380d1607b9accf01ef4e7b0b6
+  - path: verify.sh
+    sha256: a99580306572a25fa74df46e895ca5e4e5f4d6d1c4a97d1f4dc1d747bd2f9814

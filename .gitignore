@@ -14,3 +14,7 @@ coverage/
 
 # harness-interview render backups
 .harness-backup/
+reports/*
+!reports/.gitkeep
+*.new
+.harness/handoff.md

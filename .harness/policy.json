@@ -1,0 +1,107 @@
+{
+  "agents": [],
+  "approval_evidence": null,
+  "autonomy": {
+    "bypass_permissions": "forbidden",
+    "level": "gated"
+  },
+  "codex": null,
+  "cost": {
+    "context_policy": "compact-at-milestone",
+    "max_turns": 50,
+    "model_policy": "tiered"
+  },
+  "implementation": {
+    "mode": "interactive",
+    "mode_confirmed": false,
+    "ralph_report_interval": 0
+  },
+  "mcp": {
+    "conflicts": [],
+    "preserved": [],
+    "registry": null,
+    "servers": [],
+    "unpinned": []
+  },
+  "memory": {
+    "enabled": true,
+    "max_lines": 150
+  },
+  "permission": {
+    "deny_commands": [
+      "rm -rf",
+      "git push --force",
+      "git push -f"
+    ],
+    "deny_paths": [
+      ".env",
+      ".env.*",
+      "~/.ssh/**",
+      ".git/**"
+    ],
+    "network": "allow",
+    "sandbox": true,
+    "sandbox_auto_allow": false
+  },
+  "pm": {
+    "mode": "none",
+    "nag_on_start": "summary",
+    "overdue_warn_days": 3,
+    "report_path": "docs/pm-report.md"
+  },
+  "pr": {
+    "automation": "none",
+    "base_branch": "main",
+    "branch_prefix": "feature/",
+    "labels": [],
+    "merge_method": "squash",
+    "reviewers": []
+  },
+  "preserved": {
+    "mcp_servers": [],
+    "settings_allow": []
+  },
+  "presets": [
+    "blank-pm"
+  ],
+  "project": "splender",
+  "risk": "normal",
+  "seed_sha256": "877812fea2b7a5b281e7b2d10f57165e1be3c558ce97e10a8fa7bec6d0b72dc5",
+  "services": [],
+  "skill_version": "0.9.8",
+  "skills": [],
+  "stack": {
+    "frameworks": [
+      "react",
+      "node",
+      "socket.io"
+    ],
+    "languages": [
+      "typescript"
+    ]
+  },
+  "targets": [
+    "claude-code"
+  ],
+  "team": {
+    "managed_settings": false,
+    "sharing": "personal"
+  },
+  "traceability": {
+    "adr_dir": null,
+    "enabled": false,
+    "ledger": null,
+    "req_id_required": false
+  },
+  "verification": {
+    "ci_gate": true,
+    "review_lenses": [
+      "correctness",
+      "security"
+    ],
+    "reviewer": true,
+    "tdd": "off",
+    "tdd_confirmed": false,
+    "verify_script": true
+  }
+}

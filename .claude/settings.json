@@ -16,7 +16,13 @@
       "Bash(rm -rf:*)",
       "Bash(git push --force:*)",
       "Bash(git push -f:*)"
-    ]
+    ],
+    "allow": [
+      "WebFetch",
+      "WebSearch"
+    ],
+    "defaultMode": "acceptEdits",
+    "disableBypassPermissionsMode": "disable"
   },
   "sandbox": {
     "enabled": true,
@@ -25,7 +31,7 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Edit|Write|Bash",
+        "matcher": "Read|Edit|Write|NotebookEdit|MultiEdit|Grep|Glob|Bash",
         "hooks": [
           {
             "type": "command",

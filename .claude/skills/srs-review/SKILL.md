@@ -1,6 +1,6 @@
 ---
 name: srs-review
-description: SRS 모호성·수용 기준 검토
+description: Use when SRS 모호성·수용 기준 검토가 필요할 때. SRS 모호성·수용 기준 검토 절차와 완료 기준을 제공한다.
 ---
 
 # srs-review

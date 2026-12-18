@@ -1,29 +1,32 @@
 # harness-interview 생성 매니페스트 — doctor 드리프트 검사용
-skill_version: 0.5.0
-seed_sha256: d3d97fa1de3d914b21ecefea233d2e5c157403af7401c33fe1cd3f9d7ed97211
+# 이 파일은 무덮어쓰기 규칙의 예외로 렌더마다 직접 갱신된다 (해시 기록이 목적).
+skill_version: 0.9.8
+seed_sha256: 877812fea2b7a5b281e7b2d10f57165e1be3c558ce97e10a8fa7bec6d0b72dc5
 files:
+  - path: .claude/agents/reviewer.md
+    sha256: a4d0d537a545ef90d8a7c2679dffb0ac3fc810fd29c1a45c86cb181af1cb517b
   - path: .claude/hooks/precompact_handoff.py
-    sha256: 8e8ea94bb022b229c1bda1444c22290fc0b42d0eb3b708982602e70065b59036
+    sha256: 1acc97c7e6c381334d98ea49b30b7b02ab566aec334a4b82d351277c53745ebb
   - path: .claude/hooks/protect_paths.py
-    sha256: 0d74231203a5f4bf8bf7c0a353d933acaba2da3de5c15f23a6aafd2bd540dbbe
+    sha256: 8171109404201bc928cd63ddcf22062070418b6268189ea83a8dd88a27f13ef8
   - path: .claude/hooks/stop_verify.sh
-    sha256: c608797565d1db7ec07f07c7fb1a50dc44e1fd81fa245b4b02a05db8a99ac3c9
+    sha256: 467280b8ca3738d25423e580b167533a9903e9c2123545a7748613da1c5295de
   - path: .claude/rules/guardrails.md
-    sha256: 61465191c6c5ef1429f5c5829bbd6089eb4ee17c27f730d2c70c3f8f8445aa3a
+    sha256: 196c0856867a8c3357b9f3b0e0f3560ff975e6d8d56c55b2b77b3234b3005432
   - path: .claude/rules/pm.md
     sha256: 628dbee1b417e0ba982878628d69fb48bc2caaf3a3673dd768332d4ff3ecf917
   - path: .claude/settings.json
-    sha256: e4ecdcf8b4d5d0cbf9b9b70351128269ce9018bf70f0be21e65da31266d093a3
+    sha256: d1217c8ba4ecf6d462eb729f5086e1877b158fc115abc3121fecf79cd9c0c36d
   - path: .claude/skills/req-elicitation/SKILL.md
-    sha256: 537d76b4b9375c0251ef722e174490c6e330f6019a1845c829bfb6fee6b134b8
+    sha256: 8b2e5a778a36506a54a6feba92935409f712f732cc1cbae936a8a037caacdf55
   - path: .claude/skills/srs-review/SKILL.md
-    sha256: 78380fbada94a9a41852b6209047143c24d95e38a0839bf44bf5e73fcb96540c
+    sha256: 0a56f5401d57e3ef1a1785cbe51460d7c4f919fc42e52318b9c4fed3c4821d70
   - path: .harness/interview-state.yaml
-    sha256: 89052e5fa78f6e835d7b56b648fb75e08d6bc8029fec05107601e026b389e641
+    sha256: c1a9df43099d580d05ff134b3185c92655fd1735c03c47e3752ae7c0934bb085
   - path: CLAUDE.md
-    sha256: 76ba0d277f3a87d809ee953b92c24dcf5ef7f98d483902b464f3d9944125048c
+    sha256: 87ea6ed106f6d15cf711a6636d65383d9fa313d973558a1be20c5093e6d7a482
   - path: reports/.gitkeep
     sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-  - path: verify.sh
-    sha256: da139eec0d7eaf6d2a954e4ebadd75b976e7b69e02cb3e7272bc803b83be897d
-# .mcp.json은 additive 병합이라 드리프트 검사에서 제외
+  - path: .harness/policy.json
+    sha256: 8cf5db7ee644531476e4bf54d1a6c7dd436d1ac4a58922f7bbdae36095adabdd
+# .mcp.json/.gitignore는 additive 병합, .harness/rejected.yaml은 거부 기록이라 드리프트 검사에서 제외
