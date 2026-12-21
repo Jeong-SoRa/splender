@@ -77,4 +77,23 @@ describe('RoomManager', () => {
 
     expect(() => manager.getRoom('ZZZZ')).toThrow(RoomNotFoundError);
   });
+
+  it('listRooms returns every room created on this manager', () => {
+    const manager = new RoomManager();
+    const first = manager.createRoom('호스트1');
+    const second = manager.createRoom('호스트2');
+
+    const rooms = manager.listRooms();
+
+    expect(rooms.map((r) => r.code).sort()).toEqual([first.code, second.code].sort());
+  });
+
+  it('listRooms on one manager instance never sees rooms from another instance', () => {
+    const managerA = new RoomManager();
+    const managerB = new RoomManager();
+    managerA.createRoom('공개방 호스트');
+
+    expect(managerA.listRooms()).toHaveLength(1);
+    expect(managerB.listRooms()).toHaveLength(0);
+  });
 });

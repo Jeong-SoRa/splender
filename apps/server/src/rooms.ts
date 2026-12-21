@@ -99,6 +99,10 @@ export class RoomManager {
     return this.toRoom(this.getRoomOrThrow(code));
   }
 
+  listRooms(): Room[] {
+    return [...this.rooms.values()].map((room) => this.toRoom(room));
+  }
+
   private getRoomOrThrow(code: string): MutableRoom {
     const room = this.rooms.get(code);
     if (!room) {
