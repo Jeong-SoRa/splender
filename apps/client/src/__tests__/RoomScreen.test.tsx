@@ -1,8 +1,8 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import RoomScreen from '../RoomScreen';
-import type { RoomClient } from '../roomClient';
+import type { ConnectionStatus, RoomClient } from '../roomClient';
 
 function makeRoomClient(overrides: Partial<RoomClient> = {}): RoomClient {
   return {
@@ -12,6 +12,10 @@ function makeRoomClient(overrides: Partial<RoomClient> = {}): RoomClient {
     startGame: vi.fn(),
     onRoomUpdate: vi.fn().mockReturnValue(() => undefined),
     onGameState: vi.fn().mockReturnValue(() => undefined),
+    onConnectionStatus: vi.fn((listener: (status: ConnectionStatus) => void) => {
+      listener('connected');
+      return () => undefined;
+    }),
     takeTokens: vi.fn(),
     discardTokens: vi.fn(),
     purchaseCard: vi.fn(),
@@ -315,5 +319,71 @@ describe('RoomScreen', () => {
     await waitFor(() =>
       expect(screen.getByText('최소 2명이 있어야 게임을 시작할 수 있습니다.')).toBeInTheDocument(),
     );
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('does not show a connection notice while the connection is still fresh', () => {
+    const roomClient = makeRoomClient({
+      onConnectionStatus: vi.fn((listener: (status: ConnectionStatus) => void) => {
+        listener('connecting');
+        return () => undefined;
+      }),
+    });
+
+    render(<RoomScreen roomClient={roomClient} />);
+
+    expect(screen.queryByText(/연결/)).not.toBeInTheDocument();
+  });
+
+  it('shows a notice mentioning the server may be waking up if connecting takes a while, then clears it once connected', () => {
+    vi.useFakeTimers();
+    let statusListener: ((status: ConnectionStatus) => void) | undefined;
+    const roomClient = makeRoomClient({
+      onConnectionStatus: vi.fn((listener: (status: ConnectionStatus) => void) => {
+        statusListener = listener;
+        listener('connecting');
+        return () => undefined;
+      }),
+    });
+
+    render(<RoomScreen roomClient={roomClient} />);
+
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
+
+    expect(screen.getByText(/서버를 깨우는 중/)).toBeInTheDocument();
+
+    act(() => {
+      statusListener?.('connected');
+    });
+
+    expect(screen.queryByText(/서버를 깨우는 중/)).not.toBeInTheDocument();
+  });
+
+  it('shows the same notice again if the connection drops and reconnection is in progress', () => {
+    vi.useFakeTimers();
+    let statusListener: ((status: ConnectionStatus) => void) | undefined;
+    const roomClient = makeRoomClient({
+      onConnectionStatus: vi.fn((listener: (status: ConnectionStatus) => void) => {
+        statusListener = listener;
+        listener('connected');
+        return () => undefined;
+      }),
+    });
+
+    render(<RoomScreen roomClient={roomClient} />);
+
+    act(() => {
+      statusListener?.('reconnecting');
+    });
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
+
+    expect(screen.getByText(/서버를 깨우는 중/)).toBeInTheDocument();
   });
 });

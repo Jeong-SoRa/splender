@@ -47,6 +47,10 @@ function makeGameClient(state: GameState): RoomClient {
       listener(state);
       return () => undefined;
     }),
+    onConnectionStatus: vi.fn((listener) => {
+      listener('connected');
+      return () => undefined;
+    }),
     takeTokens: vi.fn().mockResolvedValue(undefined),
     discardTokens: vi.fn().mockResolvedValue(undefined),
     purchaseCard: vi.fn().mockResolvedValue(undefined),

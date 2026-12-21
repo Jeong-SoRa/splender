@@ -12,6 +12,10 @@ function makeRoomClient() {
     startGame: vi.fn(),
     onRoomUpdate: vi.fn().mockReturnValue(() => undefined),
     onGameState: vi.fn().mockReturnValue(() => undefined),
+    onConnectionStatus: vi.fn((listener: (status: 'connecting' | 'connected' | 'reconnecting') => void) => {
+      listener('connected');
+      return () => undefined;
+    }),
     takeTokens: vi.fn(),
     discardTokens: vi.fn(),
     purchaseCard: vi.fn(),

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import GameBoard from './GameBoard';
-import type { GameCard, Room, RoomClient } from './roomClient';
+import type { ConnectionStatus, GameCard, Room, RoomClient } from './roomClient';
+
+const SLOW_CONNECTION_NOTICE_DELAY_MS = 3000;
 
 interface RoomScreenProps {
   roomClient: RoomClient;
@@ -13,8 +15,20 @@ function RoomScreen({ roomClient, cardArtworkUrl }: RoomScreenProps) {
   const [room, setRoom] = useState<Room | null>(null);
   const [myPlayerId, setMyPlayerId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('connecting');
+  const [showSlowConnectionNotice, setShowSlowConnectionNotice] = useState(false);
 
   useEffect(() => roomClient.onRoomUpdate(setRoom), [roomClient]);
+  useEffect(() => roomClient.onConnectionStatus(setConnectionStatus), [roomClient]);
+
+  useEffect(() => {
+    if (connectionStatus === 'connected') {
+      setShowSlowConnectionNotice(false);
+      return;
+    }
+    const timer = setTimeout(() => setShowSlowConnectionNotice(true), SLOW_CONNECTION_NOTICE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [connectionStatus]);
 
   async function handleCreateRoom(): Promise<void> {
     setError(null);
@@ -56,6 +70,10 @@ function RoomScreen({ roomClient, cardArtworkUrl }: RoomScreenProps) {
 
   return (
     <div>
+      {showSlowConnectionNotice && (
+        <p>서버를 깨우는 중입니다. 잠시 쉬고 있었다면 최대 1분 정도 걸릴 수 있어요.</p>
+      )}
+
       <label htmlFor="player-name">내 이름</label>
       <input id="player-name" value={name} onChange={(e) => setName(e.target.value)} />
 

@@ -53,6 +53,8 @@ export interface RejoinResult {
   readonly playerId: string;
 }
 
+export type ConnectionStatus = 'connecting' | 'connected' | 'reconnecting';
+
 export interface RoomClient {
   createRoom(hostName: string): Promise<Room>;
   joinRoom(code: string, playerName: string): Promise<Room>;
@@ -60,6 +62,7 @@ export interface RoomClient {
   startGame(code: string): Promise<Room>;
   onRoomUpdate(listener: (room: Room) => void): () => void;
   onGameState(listener: (state: GameState) => void): () => void;
+  onConnectionStatus(listener: (status: ConnectionStatus) => void): () => void;
   takeTokens(colors: string[]): Promise<void>;
   discardTokens(discard: Record<string, number>): Promise<void>;
   purchaseCard(cardId: string): Promise<void>;
@@ -121,12 +124,20 @@ export function createSocketRoomClient(url: string, options: SocketRoomClientOpt
 
   let activeRoomCode: string | null = null;
   let lastGameState: GameState | null = null;
+  let connectionStatus: ConnectionStatus = socket.connected ? 'connected' : 'connecting';
+  const connectionStatusListeners = new Set<(status: ConnectionStatus) => void>();
+
+  function setConnectionStatus(next: ConnectionStatus): void {
+    connectionStatus = next;
+    connectionStatusListeners.forEach((listener) => listener(next));
+  }
 
   socket.on('game:state', (state: GameState) => {
     lastGameState = state;
   });
 
   socket.on('connect', () => {
+    setConnectionStatus('connected');
     if (!activeRoomCode) {
       return;
     }
@@ -135,6 +146,10 @@ export function createSocketRoomClient(url: string, options: SocketRoomClientOpt
       return;
     }
     socket.emit('room:rejoin', { reconnectToken: stored.reconnectToken }, () => undefined);
+  });
+
+  socket.on('disconnect', () => {
+    setConnectionStatus('reconnecting');
   });
 
   function handleJoinedAck(ack: JoinedRoomAck | RoomErrorResponse): Room {
@@ -213,6 +228,13 @@ export function createSocketRoomClient(url: string, options: SocketRoomClientOpt
       }
       return () => {
         socket.off('game:state', listener);
+      };
+    },
+    onConnectionStatus(listener: (status: ConnectionStatus) => void): () => void {
+      listener(connectionStatus);
+      connectionStatusListeners.add(listener);
+      return () => {
+        connectionStatusListeners.delete(listener);
       };
     },
     takeTokens(colors: string[]): Promise<void> {
