@@ -22,9 +22,9 @@ function RoomScreen({ roomClient, room, myPlayerId, cardArtworkUrl }: RoomScreen
   }
 
   return (
-    <div>
+    <div className="panel">
       <p>{room.code}</p>
-      <ul>
+      <ul className="roster-list">
         {room.players.map((player) => (
           <li key={player.id}>{player.name}</li>
         ))}
@@ -32,7 +32,7 @@ function RoomScreen({ roomClient, room, myPlayerId, cardArtworkUrl }: RoomScreen
       {room.started ? (
         <GameBoard gameClient={roomClient} myPlayerId={myPlayerId} cardArtworkUrl={cardArtworkUrl} />
       ) : (
-        <button type="button" onClick={handleStartGame}>
+        <button type="button" className="btn" onClick={handleStartGame}>
           게임 시작
         </button>
       )}

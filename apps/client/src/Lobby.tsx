@@ -51,32 +51,36 @@ function Lobby({ roomClient, onRoomReady }: LobbyProps) {
   }
 
   return (
-    <div>
+    <div className="panel">
       {!nameIsStored && (
-        <>
+        <div className="input-field">
           <label htmlFor="player-name">내 이름</label>
           <input id="player-name" value={name} onChange={(e) => setName(e.target.value)} />
-        </>
+        </div>
       )}
 
-      <label htmlFor="room-code">방 코드</label>
-      <input id="room-code" value={code} onChange={(e) => setCode(e.target.value)} />
+      <div className="input-field">
+        <label htmlFor="room-code">방 코드</label>
+        <input id="room-code" value={code} onChange={(e) => setCode(e.target.value)} />
+      </div>
 
-      <button type="button" onClick={handleCreateRoom}>
+      <button type="button" className="btn" onClick={handleCreateRoom}>
         방 만들기
       </button>
-      <button type="button" onClick={() => handleJoinRoom(code)}>
+      <button type="button" className="btn" onClick={() => handleJoinRoom(code)}>
         입장하기
       </button>
 
       {error && <p>{error}</p>}
 
-      <ul>
+      <ul className="room-list">
         {rooms.map((room) => (
-          <li key={room.code}>
-            {room.code} ({room.players.length}/4명, {roomStatusLabel(room)})
+          <li key={room.code} className="room-list-item">
+            <span>
+              {room.code} ({room.players.length}/4명, {roomStatusLabel(room)})
+            </span>
             {isJoinable(room) && (
-              <button type="button" onClick={() => handleJoinRoom(room.code)}>
+              <button type="button" className="btn" onClick={() => handleJoinRoom(room.code)}>
                 입장
               </button>
             )}

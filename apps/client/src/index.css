@@ -1,0 +1,208 @@
+:root {
+  --felt: #1b4332;
+  --parchment: #f3e9d2;
+  --parchment-dark: #e4d6b0;
+  --ink: #2b2b2b;
+  --gold: #c99a2e;
+  --gold-light: #e9c874;
+  --gem-diamond: #f5f5f0;
+  --gem-sapphire: #2b5fab;
+  --gem-emerald: #2f9e5c;
+  --gem-ruby: #c0392b;
+  --gem-onyx: #2b2b2b;
+  --gem-gold: #d4a017;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  background: var(--felt);
+  color: var(--ink);
+}
+
+.app-shell {
+  min-height: 100vh;
+  padding: 2rem 1rem;
+}
+
+.app-shell h1 {
+  text-align: center;
+  color: var(--gold-light);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.panel {
+  max-width: 640px;
+  margin: 0 auto;
+  background: var(--parchment);
+  border: 2px solid var(--gold);
+  border-radius: 12px;
+  padding: 1.5rem;
+}
+
+.btn {
+  font: inherit;
+  padding: 0.5rem 1.25rem;
+  border-radius: 8px;
+  border: 2px solid var(--gold);
+  background: var(--parchment-dark);
+  color: var(--ink);
+  cursor: pointer;
+  margin: 0.25rem 0.5rem 0.25rem 0;
+}
+
+.btn:hover {
+  background: var(--gold-light);
+}
+
+.input-field {
+  display: block;
+  margin-bottom: 1rem;
+}
+
+.input-field input {
+  display: block;
+  font: inherit;
+  padding: 0.4rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid var(--gold);
+  margin-top: 0.25rem;
+}
+
+.notice {
+  background: #fff3cd;
+  border: 1px solid var(--gold);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  max-width: 640px;
+  margin: 0 auto 1rem;
+}
+
+.room-list {
+  list-style: none;
+  padding: 0;
+}
+
+.room-list-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: white;
+  border: 1px solid var(--gold);
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.roster-list {
+  list-style: none;
+  padding: 0;
+}
+
+.roster-list li {
+  background: white;
+  border-radius: 6px;
+  padding: 0.4rem 0.6rem;
+  margin-bottom: 0.3rem;
+}
+
+.token-bank {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.token-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 999px;
+  border: 2px solid var(--gold);
+  font-weight: bold;
+  color: white;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.token-chip--diamond {
+  background: var(--gem-diamond);
+  color: var(--ink);
+  text-shadow: none;
+}
+.token-chip--sapphire {
+  background: var(--gem-sapphire);
+}
+.token-chip--emerald {
+  background: var(--gem-emerald);
+}
+.token-chip--ruby {
+  background: var(--gem-ruby);
+}
+.token-chip--onyx {
+  background: var(--gem-onyx);
+}
+.token-chip--gold {
+  background: var(--gem-gold);
+}
+
+.card-board {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.card-slot {
+  width: 9rem;
+  min-height: 7rem;
+  background: var(--parchment-dark);
+  border-radius: 8px;
+  border: 3px solid var(--gold);
+  padding: 0.5rem;
+}
+
+.card-slot--diamond {
+  border-color: var(--gem-diamond);
+}
+.card-slot--sapphire {
+  border-color: var(--gem-sapphire);
+}
+.card-slot--emerald {
+  border-color: var(--gem-emerald);
+}
+.card-slot--ruby {
+  border-color: var(--gem-ruby);
+}
+.card-slot--onyx {
+  border-color: var(--gem-onyx);
+}
+
+.card-slot img {
+  max-width: 100%;
+  border-radius: 4px;
+}
+
+.noble-tile {
+  background: var(--gold-light);
+  border: 2px solid var(--gold);
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+}
+
+.player-panel {
+  border: 1px solid var(--gold);
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+  background: white;
+}
+
+.player-panel--active {
+  border-color: var(--gem-gold);
+  border-width: 3px;
+  box-shadow: 0 0 0 2px var(--gold-light);
+}

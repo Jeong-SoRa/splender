@@ -96,49 +96,55 @@ function GameBoard({ gameClient, myPlayerId, cardArtworkUrl }: GameBoardProps) {
 
       <section>
         <h3>은행</h3>
-        <ul>
+        <div className="token-bank">
           {Object.entries(state.tokens).map(([color, amount]) => (
-            <li key={color}>
+            <span key={color} className={`token-chip token-chip--${color}`}>
               {color}: {amount}
-            </li>
+            </span>
           ))}
-        </ul>
+        </div>
       </section>
 
       <section>
         <h3>귀족</h3>
-        <ul>
+        <div className="token-bank">
           {state.nobles.map((noble) => (
-            <li key={noble.id}>{noble.id}</li>
+            <span key={noble.id} className="noble-tile">
+              {noble.id}
+            </span>
           ))}
-        </ul>
+        </div>
       </section>
 
       {LEVELS.map((level) => (
         <section key={level}>
           <h3>레벨 {level} 카드</h3>
-          <ul>
+          <div className="card-board">
             {state.board[level].map((card, slotIndex) =>
               card ? (
-                <li key={card.id}>
+                <div key={card.id} className={`card-slot card-slot--${card.bonus}`}>
                   {cardArtworkUrl && <img src={cardArtworkUrl(card)} alt={card.id} />}
-                  {card.id} ({card.points}점, {formatCost(card)})
+                  <p>
+                    {card.id} ({card.points}점, {formatCost(card)})
+                  </p>
                   {myTurn && (
                     <>
-                      <button type="button" onClick={() => handlePurchase(card.id)}>
+                      <button type="button" className="btn" onClick={() => handlePurchase(card.id)}>
                         구매 ({card.id})
                       </button>
-                      <button type="button" onClick={() => handleReserve(card.id)}>
+                      <button type="button" className="btn" onClick={() => handleReserve(card.id)}>
                         예약 ({card.id})
                       </button>
                     </>
                   )}
-                </li>
+                </div>
               ) : (
-                <li key={`${level}-${slotIndex}-empty`}>(비어 있음)</li>
+                <div key={`${level}-${slotIndex}-empty`} className="card-slot">
+                  (비어 있음)
+                </div>
               ),
             )}
-          </ul>
+          </div>
         </section>
       ))}
 
@@ -155,7 +161,7 @@ function GameBoard({ gameClient, myPlayerId, cardArtworkUrl }: GameBoardProps) {
               {color}
             </label>
           ))}
-          <button type="button" onClick={handleTakeTokens}>
+          <button type="button" className="btn" onClick={handleTakeTokens}>
             토큰 가져오기
           </button>
         </section>
@@ -180,7 +186,7 @@ function GameBoard({ gameClient, myPlayerId, cardArtworkUrl }: GameBoardProps) {
               />
             </div>
           ))}
-          <button type="button" onClick={handleDiscard}>
+          <button type="button" className="btn" onClick={handleDiscard}>
             반납하기
           </button>
         </section>
@@ -188,9 +194,12 @@ function GameBoard({ gameClient, myPlayerId, cardArtworkUrl }: GameBoardProps) {
 
       <section>
         <h3>플레이어</h3>
-        <ul>
+        <ul className="roster-list">
           {state.players.map((player, index) => (
-            <li key={player.id}>
+            <li
+              key={player.id}
+              className={index === state.currentPlayerIndex ? 'player-panel player-panel--active' : 'player-panel'}
+            >
               {player.name} {index === state.currentPlayerIndex ? '(현재 차례)' : ''}
             </li>
           ))}

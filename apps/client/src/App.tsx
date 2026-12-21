@@ -22,7 +22,7 @@ function App() {
   const roomClient = createSocketRoomClient(SERVER_URL);
 
   return (
-    <div>
+    <div className="app-shell">
       <h1>{APP_TITLE}</h1>
       <GameFlow roomClient={roomClient} />
     </div>
