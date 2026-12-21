@@ -97,6 +97,10 @@ export function attachRoomHandlers(
   gameManager: GameManager,
   reconnectRegistry: ReconnectRegistry,
 ): void {
+  function broadcastRoomList(): void {
+    io.emit('room:listUpdate', roomManager.listRooms());
+  }
+
   io.on('connection', (socket) => {
     socket.on('room:create', (payload: CreateRoomPayload, ack: (room: unknown) => void) => {
       const room = roomManager.createRoom(payload.hostName);
@@ -107,6 +111,7 @@ export function attachRoomHandlers(
       const reconnectToken = reconnectRegistry.issueToken(room.code, playerId);
       ack({ ...room, playerId, reconnectToken });
       io.to(room.code).emit('room:update', room);
+      broadcastRoomList();
     });
 
     socket.on('room:join', (payload: JoinRoomPayload, ack: (result: unknown) => void) => {
@@ -119,6 +124,7 @@ export function attachRoomHandlers(
         const reconnectToken = reconnectRegistry.issueToken(room.code, joinedPlayer.id);
         ack({ ...room, playerId: joinedPlayer.id, reconnectToken });
         io.to(room.code).emit('room:update', room);
+        broadcastRoomList();
       } catch (error) {
         ack({ error: toErrorCode(error) });
       }
@@ -152,9 +158,14 @@ export function attachRoomHandlers(
         ack(room);
         io.to(room.code).emit('room:update', room);
         io.to(room.code).emit('game:state', gameState);
+        broadcastRoomList();
       } catch (error) {
         ack({ error: toErrorCode(error) });
       }
+    });
+
+    socket.on('room:list', (_payload: unknown, ack: (rooms: unknown) => void) => {
+      ack(roomManager.listRooms());
     });
 
     function boundIdentity(): { playerId: string; roomCode: string } | null {

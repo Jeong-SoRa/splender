@@ -48,6 +48,45 @@ describe('room socket handlers', () => {
     expect(room.code).toMatch(/^[A-Z0-9]{4,6}$/);
   });
 
+  it('returns the current room list on request', async () => {
+    const host = connect();
+    await new Promise((resolve) => host.emit('room:create', { hostName: '호스트' }, resolve));
+
+    const rooms = await new Promise<Array<{ code: string }>>((resolve) =>
+      host.emit('room:list', {}, resolve),
+    );
+
+    expect(rooms).toHaveLength(1);
+  });
+
+  it('broadcasts the updated room list to everyone when a room is created', async () => {
+    const host = connect();
+    const listUpdate = new Promise<Array<{ code: string }>>((resolve) =>
+      host.once('room:listUpdate', resolve),
+    );
+
+    await new Promise((resolve) => host.emit('room:create', { hostName: '호스트' }, resolve));
+
+    const rooms = await listUpdate;
+    expect(rooms).toHaveLength(1);
+  });
+
+  it('broadcasts the updated room list to everyone when a second player joins', async () => {
+    const host = connect();
+    const guest = connect();
+    const created = await new Promise<{ code: string }>((resolve) =>
+      host.emit('room:create', { hostName: '호스트' }, resolve),
+    );
+
+    const listUpdate = new Promise<Array<{ code: string; players: unknown[] }>>((resolve) =>
+      host.once('room:listUpdate', resolve),
+    );
+    guest.emit('room:join', { code: created.code, playerName: '참가자' }, () => undefined);
+
+    const rooms = await listUpdate;
+    expect(rooms[0]?.players).toHaveLength(2);
+  });
+
   it('lets a second socket join the same room using the shared code', async () => {
     const host = connect();
     const guest = connect();
