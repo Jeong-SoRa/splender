@@ -63,6 +63,8 @@ export interface RoomClient {
   onRoomUpdate(listener: (room: Room) => void): () => void;
   onGameState(listener: (state: GameState) => void): () => void;
   onConnectionStatus(listener: (status: ConnectionStatus) => void): () => void;
+  listRooms(): Promise<Room[]>;
+  onRoomListUpdate(listener: (rooms: Room[]) => void): () => void;
   takeTokens(colors: string[]): Promise<void>;
   discardTokens(discard: Record<string, number>): Promise<void>;
   purchaseCard(cardId: string): Promise<void>;
@@ -126,6 +128,16 @@ export function createSocketRoomClient(url: string, options: SocketRoomClientOpt
   let lastGameState: GameState | null = null;
   let connectionStatus: ConnectionStatus = socket.connected ? 'connected' : 'connecting';
   const connectionStatusListeners = new Set<(status: ConnectionStatus) => void>();
+  let lastRoomList: Room[] = [];
+
+  function fetchRoomList(): Promise<Room[]> {
+    return new Promise((resolve) => {
+      socket.emit('room:list', {}, (rooms: Room[]) => {
+        lastRoomList = rooms;
+        resolve(rooms);
+      });
+    });
+  }
 
   function setConnectionStatus(next: ConnectionStatus): void {
     connectionStatus = next;
@@ -150,6 +162,10 @@ export function createSocketRoomClient(url: string, options: SocketRoomClientOpt
 
   socket.on('disconnect', () => {
     setConnectionStatus('reconnecting');
+  });
+
+  socket.on('room:listUpdate', (rooms: Room[]) => {
+    lastRoomList = rooms;
   });
 
   function handleJoinedAck(ack: JoinedRoomAck | RoomErrorResponse): Room {
@@ -235,6 +251,17 @@ export function createSocketRoomClient(url: string, options: SocketRoomClientOpt
       connectionStatusListeners.add(listener);
       return () => {
         connectionStatusListeners.delete(listener);
+      };
+    },
+    listRooms(): Promise<Room[]> {
+      return fetchRoomList();
+    },
+    onRoomListUpdate(listener: (rooms: Room[]) => void): () => void {
+      socket.on('room:listUpdate', listener);
+      listener(lastRoomList);
+      void fetchRoomList().then(listener);
+      return () => {
+        socket.off('room:listUpdate', listener);
       };
     },
     takeTokens(colors: string[]): Promise<void> {

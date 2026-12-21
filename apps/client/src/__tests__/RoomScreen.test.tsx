@@ -16,6 +16,8 @@ function makeRoomClient(overrides: Partial<RoomClient> = {}): RoomClient {
       listener('connected');
       return () => undefined;
     }),
+    listRooms: vi.fn().mockResolvedValue([]),
+    onRoomListUpdate: vi.fn().mockReturnValue(() => undefined),
     takeTokens: vi.fn(),
     discardTokens: vi.fn(),
     purchaseCard: vi.fn(),
