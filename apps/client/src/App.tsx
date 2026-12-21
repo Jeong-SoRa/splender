@@ -1,5 +1,5 @@
 import PrivatePage from './PrivatePage';
-import RoomScreen from './RoomScreen';
+import GameFlow from './GameFlow';
 import { verifyPrivatePassword } from './privateAccess';
 import { createSocketRoomClient } from './roomClient';
 
@@ -24,7 +24,7 @@ function App() {
   return (
     <div>
       <h1>{APP_TITLE}</h1>
-      <RoomScreen roomClient={roomClient} />
+      <GameFlow roomClient={roomClient} />
     </div>
   );
 }

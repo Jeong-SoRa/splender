@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PrivatePage from '../PrivatePage';
 import { PRIVATE_TOKEN_STORAGE_KEY } from '../privateAccess';
+import type { Room } from '../roomClient';
 
 function makeRoomClient() {
   return {
@@ -98,6 +99,13 @@ describe('PrivatePage', () => {
       status: 'in_progress' as const,
       pendingDiscard: null,
     };
+    let roomUpdateListener: ((room: Room) => void) | undefined;
+    const startedRoom: Room = {
+      code: 'AB12',
+      hostId: 'p1',
+      players: [{ id: 'p1', name: '호스트' }],
+      started: true,
+    };
     const roomClient = {
       ...makeRoomClient(),
       createRoom: vi.fn().mockResolvedValue({
@@ -106,11 +114,18 @@ describe('PrivatePage', () => {
         players: [{ id: 'p1', name: '호스트' }],
         started: false,
       }),
-      startGame: vi.fn().mockResolvedValue({
-        code: 'AB12',
-        hostId: 'p1',
-        players: [{ id: 'p1', name: '호스트' }],
-        started: true,
+      onRoomUpdate: vi.fn((listener: (room: Room) => void) => {
+        roomUpdateListener = listener;
+        return () => undefined;
+      }),
+      startGame: vi.fn().mockImplementation(async () => {
+        // Mirrors the real socket roomClient: the server broadcasts a
+        // `room:update` event (-> onRoomUpdate) to all room members
+        // after `room:start` resolves. GameFlow now relies on that push
+        // to learn the room has started, rather than on the resolved
+        // startGame() value directly.
+        roomUpdateListener?.(startedRoom);
+        return startedRoom;
       }),
       onGameState: vi.fn((listener: (state: typeof gameState) => void) => {
         listener(gameState);
