@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: splender-server
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build --workspace=@splender/server
+    startCommand: npm run start --workspace=@splender/server
+    envVars:
+      - key: PRIVATE_PAGE_PASSWORD
+        sync: false
