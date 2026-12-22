@@ -33,7 +33,7 @@ function CardMesh({ card, position, myTurn, cardArtworkUrl, onPurchase, onReserv
           <meshStandardMaterial color={gemHexColor(card.bonus)} />
         )}
       </mesh>
-      <Html center distanceFactor={10} position={[0, -1.1, 0]}>
+      <Html center distanceFactor={6} position={[0, -1.3, 0]}>
         <div className="card-overlay">
           <p>
             {card.id} ({card.points}점, {formatCost(card)})

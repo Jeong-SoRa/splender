@@ -14,7 +14,7 @@ function TokenMesh({ color, amount, position }: TokenMeshProps) {
         <cylinderGeometry args={[0.4, 0.4, 0.15, 32]} />
         <meshStandardMaterial color={gemHexColor(color)} />
       </mesh>
-      <Html center distanceFactor={8} position={[0, 0.3, 0]}>
+      <Html center distanceFactor={6} position={[0, 0.3, 0]}>
         <span className="token-chip-label">
           {color}: {amount}
         </span>
