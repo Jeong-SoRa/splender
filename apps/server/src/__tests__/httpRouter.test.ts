@@ -68,4 +68,34 @@ describe('createHttpRequestHandler', () => {
 
     expect(response.status).toBe(404);
   });
+
+  it('answers the CORS preflight for the verify endpoint', async () => {
+    await start(createPrivateAccessService('friends-only'));
+
+    const response = await fetch(`${baseUrl}/api/private/verify`, {
+      method: 'OPTIONS',
+      headers: {
+        Origin: 'https://buildpig.cafe24.com',
+        'Access-Control-Request-Method': 'POST',
+        'Access-Control-Request-Headers': 'Content-Type',
+      },
+    });
+
+    expect(response.status).toBe(204);
+    expect(response.headers.get('Access-Control-Allow-Origin')).toBe('*');
+    expect(response.headers.get('Access-Control-Allow-Methods')).toContain('POST');
+    expect(response.headers.get('Access-Control-Allow-Headers')).toContain('Content-Type');
+  });
+
+  it('includes the Access-Control-Allow-Origin header on the verify response', async () => {
+    await start(createPrivateAccessService('friends-only'));
+
+    const response = await fetch(`${baseUrl}/api/private/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: 'friends-only' }),
+    });
+
+    expect(response.headers.get('Access-Control-Allow-Origin')).toBe('*');
+  });
 });

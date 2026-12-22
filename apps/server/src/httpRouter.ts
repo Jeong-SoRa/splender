@@ -1,6 +1,12 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { PrivateAccessService } from './privateAccess';
 
+function setCorsHeaders(res: ServerResponse): void {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+}
+
 function sendJson(res: ServerResponse, statusCode: number, body: unknown): void {
   res.statusCode = statusCode;
   res.setHeader('Content-Type', 'application/json');
@@ -42,9 +48,19 @@ export function createHttpRequestHandler(
       return;
     }
 
-    if (req.method === 'POST' && req.url === '/api/private/verify') {
-      handleVerify(req, res, privateAccess);
-      return;
+    if (req.url === '/api/private/verify') {
+      setCorsHeaders(res);
+
+      if (req.method === 'OPTIONS') {
+        res.statusCode = 204;
+        res.end();
+        return;
+      }
+
+      if (req.method === 'POST') {
+        handleVerify(req, res, privateAccess);
+        return;
+      }
     }
 
     res.statusCode = 404;
