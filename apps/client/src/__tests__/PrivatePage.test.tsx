@@ -6,7 +6,12 @@ import { PRIVATE_TOKEN_STORAGE_KEY } from '../privateAccess';
 import type { Room } from '../roomClient';
 
 vi.mock('../three/BoardScene', () => ({
-  default: () => null,
+  default: ({ cardArtworkUrl }: { cardArtworkUrl?: (card: { id: string; bonus: string }) => string }) => {
+    if (!cardArtworkUrl) {
+      return null;
+    }
+    return <div data-testid="board-scene-stub">{cardArtworkUrl({ id: 'probe-card', bonus: 'diamond' })}</div>;
+  },
 }));
 
 function makeRoomClient() {
@@ -148,6 +153,11 @@ describe('PrivatePage', () => {
     await waitFor(() => expect(screen.getByText('AB12')).toBeInTheDocument());
     await user.click(screen.getByRole('button', { name: '게임 시작' }));
 
-    await waitFor(() => expect(screen.getByText('게임 보드')).toBeInTheDocument());
+    await waitFor(() => {
+      const stub = screen.getByTestId('board-scene-stub');
+      expect(stub.textContent).toMatch(
+        /^https:\/\/raw\.githubusercontent\.com\/PokeAPI\/sprites\/master\/sprites\/pokemon\/other\/official-artwork\/\d+\.png$/,
+      );
+    });
   });
 });

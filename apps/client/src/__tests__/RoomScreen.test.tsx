@@ -5,7 +5,12 @@ import RoomScreen from '../RoomScreen';
 import type { Room, RoomClient } from '../roomClient';
 
 vi.mock('../three/BoardScene', () => ({
-  default: () => null,
+  default: ({ cardArtworkUrl }: { cardArtworkUrl?: (card: { id: string; bonus: string }) => string }) => {
+    if (!cardArtworkUrl) {
+      return null;
+    }
+    return <div data-testid="board-scene-stub">{cardArtworkUrl({ id: 'probe-card', bonus: 'diamond' })}</div>;
+  },
 }));
 
 function makeRoomClient(overrides: Partial<RoomClient> = {}): RoomClient {
@@ -190,6 +195,8 @@ describe('RoomScreen', () => {
       />,
     );
 
-    await waitFor(() => expect(screen.getByText('게임 보드')).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByText('https://example.com/pikachu.png')).toBeInTheDocument(),
+    );
   });
 });
