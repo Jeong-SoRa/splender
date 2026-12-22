@@ -17,7 +17,6 @@ function isJoinable(room: Room): boolean {
 
 function Lobby({ roomClient, onRoomReady }: LobbyProps) {
   const [name, setName] = useState(() => getStoredPlayerName() ?? '');
-  const [nameIsStored, setNameIsStored] = useState(() => getStoredPlayerName() !== null);
   const [code, setCode] = useState('');
   const [rooms, setRooms] = useState<Room[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -27,7 +26,6 @@ function Lobby({ roomClient, onRoomReady }: LobbyProps) {
   async function handleCreateRoom(): Promise<void> {
     setError(null);
     setStoredPlayerName(name);
-    setNameIsStored(true);
     const created = await roomClient.createRoom(name);
     onRoomReady(created, created.players[0].id);
   }
@@ -42,7 +40,6 @@ function Lobby({ roomClient, onRoomReady }: LobbyProps) {
       }
 
       setStoredPlayerName(name);
-      setNameIsStored(true);
       const joined = await roomClient.joinRoom(targetCode, name);
       onRoomReady(joined, joined.players[joined.players.length - 1].id);
     } catch {
@@ -52,22 +49,18 @@ function Lobby({ roomClient, onRoomReady }: LobbyProps) {
 
   return (
     <div className="panel">
-      {!nameIsStored && (
-        <div className="input-field">
-          <label htmlFor="player-name">내 이름</label>
-          <input id="player-name" value={name} onChange={(e) => setName(e.target.value)} />
-        </div>
-      )}
+      <div className="input-field">
+        <label htmlFor="player-name">내 이름</label>
+        <input id="player-name" value={name} onChange={(e) => setName(e.target.value)} />
+      </div>
 
-      <button type="button" className="btn btn-primary" onClick={handleCreateRoom}>
+      <button type="button" className="btn btn-primary btn-block" onClick={handleCreateRoom}>
         방 만들기
       </button>
 
-      <p className="divider">또는</p>
-
       <div className="code-join-row">
         <div className="input-field">
-          <label htmlFor="room-code">방 코드</label>
+          <label htmlFor="room-code">코드로 참가하기</label>
           <input id="room-code" value={code} onChange={(e) => setCode(e.target.value)} />
         </div>
         <button type="button" className="btn" onClick={() => handleJoinRoom(code)}>
@@ -75,8 +68,9 @@ function Lobby({ roomClient, onRoomReady }: LobbyProps) {
         </button>
       </div>
 
-      {error && <p>{error}</p>}
+      {error && <p className="error-text">{error}</p>}
 
+      <p className="room-list-title">참가 가능한 방</p>
       <ul className="room-list">
         {rooms.map((room) => (
           <li key={room.code} className="room-list-item">

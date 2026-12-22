@@ -9,6 +9,7 @@ function makeRoomClient(overrides: Partial<RoomClient> = {}): RoomClient {
     createRoom: vi.fn(),
     joinRoom: vi.fn(),
     rejoinRoom: vi.fn().mockResolvedValue(null),
+    leaveRoom: vi.fn(),
     startGame: vi.fn(),
     setReady: vi.fn(),
     onRoomUpdate: vi.fn().mockReturnValue(() => undefined),
@@ -115,6 +116,47 @@ describe('GameFlow', () => {
     await user.click(screen.getByRole('button', { name: '방 만들기' }));
 
     expect(await screen.findByText('AB12')).toBeInTheDocument();
-    expect(screen.queryByLabelText('방 코드')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('코드로 참가하기')).not.toBeInTheDocument();
+  });
+
+  it('returns to the lobby on exit, tells the room client to leave, and ignores late updates for the exited room', async () => {
+    window.localStorage.clear();
+    const user = userEvent.setup();
+    const createdRoom: Room = {
+      code: 'AB12',
+      hostId: 'p1',
+      players: [{ id: 'p1', name: '호스트', ready: false }],
+      started: false,
+    };
+    let roomUpdateListener: ((room: Room) => void) | undefined;
+    const roomClient = makeRoomClient({
+      createRoom: vi.fn().mockResolvedValue(createdRoom),
+      onRoomUpdate: vi.fn((listener: (room: Room) => void) => {
+        roomUpdateListener = listener;
+        return () => undefined;
+      }),
+      leaveRoom: vi.fn(),
+    });
+
+    render(<GameFlow roomClient={roomClient} />);
+    await user.type(screen.getByLabelText('내 이름'), '호스트');
+    await user.click(screen.getByRole('button', { name: '방 만들기' }));
+    expect(await screen.findByText('AB12')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: '뒤로가기' }));
+
+    expect(roomClient.leaveRoom).toHaveBeenCalledWith('AB12');
+    expect(screen.getByRole('button', { name: '방 만들기' })).toBeInTheDocument();
+    expect(screen.queryByText('AB12')).not.toBeInTheDocument();
+
+    act(() => {
+      roomUpdateListener?.({
+        ...createdRoom,
+        players: [...createdRoom.players, { id: 'p2', name: '참가자', ready: false }],
+      });
+    });
+
+    expect(screen.getByRole('button', { name: '방 만들기' })).toBeInTheDocument();
+    expect(screen.queryByText('AB12')).not.toBeInTheDocument();
   });
 });

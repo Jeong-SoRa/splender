@@ -1,16 +1,24 @@
 :root {
-  --felt: #3a1145;
-  --parchment: #f3e9d2;
-  --parchment-dark: #e4d6b0;
+  --felt: #241033;
+  --felt-dark: #130818;
+  --royal: #4a1a6b;
+  --royal-light: #6a2f95;
+  --royal-deep: #1f0b30;
+  --gold: #c9a227;
+  --gold-light: #f0cf6d;
+  --gold-deep: #8a6a1a;
+  --cream: #f3e9d2;
+  --cream-muted: rgba(243, 233, 210, 0.72);
   --ink: #2b2b2b;
-  --gold: #c99a2e;
-  --gold-light: #e9c874;
+  --parchment-dark: #e4d6b0;
   --gem-diamond: #f5f5f0;
   --gem-sapphire: #2b5fab;
   --gem-emerald: #2f9e5c;
   --gem-ruby: #c0392b;
   --gem-onyx: #2b2b2b;
   --gem-gold: #d4a017;
+  --shadow-soft: 0 14px 40px rgba(0, 0, 0, 0.5);
+  --shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 * {
@@ -23,45 +31,98 @@ body {
 
 .app-shell {
   min-height: 100vh;
-  padding: 2rem 1rem;
-  background: var(--felt);
+  padding: 2.5rem 1rem;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(240, 207, 109, 0.1), transparent 55%),
+    radial-gradient(ellipse at center, var(--royal-deep) 0%, var(--felt) 45%, var(--felt-dark) 100%);
   font-family: 'Segoe UI', system-ui, sans-serif;
-  color: var(--ink);
+  color: var(--cream);
 }
 
 .app-shell h1 {
   text-align: center;
-  color: var(--gold-light);
-  letter-spacing: 0.1em;
+  margin: 0 0 2rem;
+  background: linear-gradient(180deg, var(--gold-light), var(--gold) 70%, var(--gold-deep));
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  letter-spacing: 0.22em;
   text-transform: uppercase;
+  font-size: 2.25rem;
+  text-shadow: 0 0 28px rgba(240, 207, 109, 0.35);
+  position: relative;
+}
+
+.app-shell h1::after {
+  content: '';
+  display: block;
+  width: 5rem;
+  height: 3px;
+  margin: 0.6rem auto 0;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
 }
 
 .app-shell .panel {
   max-width: 640px;
   margin: 0 auto;
-  background: var(--parchment);
+  background: linear-gradient(165deg, var(--royal-light) 0%, var(--royal) 55%, var(--royal-deep) 100%);
   border: 2px solid var(--gold);
-  border-radius: 12px;
-  padding: 1.5rem;
+  border-radius: 16px;
+  padding: 1.75rem;
+  color: var(--cream);
+  box-shadow: var(--shadow-soft), var(--shadow-inset), 0 0 0 1px rgba(240, 207, 109, 0.12);
+}
+
+.app-shell .panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.app-shell .panel-header h2 {
+  margin: 0;
+  flex: 1;
+  text-align: center;
+  color: var(--gold-light);
+  letter-spacing: 0.08em;
 }
 
 .app-shell .btn {
   font: inherit;
-  padding: 0.5rem 1.25rem;
+  padding: 0.55rem 1.3rem;
   border-radius: 8px;
   border: 2px solid var(--gold);
-  background: var(--parchment-dark);
-  color: var(--ink);
+  background: linear-gradient(180deg, var(--royal-light), var(--royal));
+  color: var(--cream);
   cursor: pointer;
   margin: 0.25rem 0.5rem 0.25rem 0;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
 }
 
 .app-shell .btn:hover {
-  background: var(--gold-light);
+  background: linear-gradient(180deg, #7c3aa8, var(--royal-light));
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.app-shell .btn:active {
+  transform: translateY(0);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
+}
+
+.app-shell .btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
 }
 
 .app-shell .btn-primary {
-  background: var(--gold);
+  background: linear-gradient(180deg, var(--gold-light), var(--gold));
+  color: var(--ink);
   font-weight: bold;
 }
 
@@ -69,12 +130,52 @@ body {
   background: var(--gold-light);
 }
 
-.app-shell .divider {
+.app-shell .btn-block {
+  display: block;
+  width: 100%;
+  margin: 0 0 1.25rem;
   text-align: center;
-  color: var(--ink);
-  opacity: 0.6;
-  margin: 1rem 0;
+}
+
+.app-shell .btn-icon {
+  font: inherit;
   font-size: 0.9rem;
+  padding: 0.4rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid var(--gold);
+  background: transparent;
+  color: var(--gold-light);
+  cursor: pointer;
+  transition: background 0.12s ease, transform 0.12s ease;
+}
+
+.app-shell .btn-icon:hover:not(:disabled) {
+  background: rgba(240, 207, 109, 0.15);
+  transform: translateX(-2px);
+}
+
+.app-shell .btn-icon:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.app-shell .btn-exit {
+  border-color: var(--gem-ruby);
+  background: linear-gradient(180deg, #e2766a, var(--gem-ruby));
+  color: white;
+}
+
+.app-shell .btn-exit:hover {
+  background: #d9594a;
+}
+
+.app-shell .error-text {
+  color: #ff9d8f;
+  font-weight: 600;
+  background: rgba(192, 57, 43, 0.18);
+  border: 1px solid rgba(192, 57, 43, 0.45);
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
 }
 
 .app-shell .code-join-row {
@@ -100,22 +201,62 @@ body {
   margin-bottom: 1rem;
 }
 
+.app-shell .input-field label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--cream-muted);
+}
+
 .app-shell .input-field input {
   display: block;
+  width: 100%;
   font: inherit;
-  padding: 0.4rem 0.6rem;
-  border-radius: 6px;
+  padding: 0.55rem 0.7rem;
+  border-radius: 8px;
   border: 1px solid var(--gold);
-  margin-top: 0.25rem;
+  margin-top: 0.3rem;
+  background: rgba(19, 8, 24, 0.55);
+  color: var(--cream);
+  transition: box-shadow 0.12s ease, border-color 0.12s ease;
+}
+
+.app-shell .input-field input:focus {
+  outline: none;
+  border-color: var(--gold-light);
+  box-shadow: 0 0 0 3px rgba(240, 207, 109, 0.3);
+}
+
+.app-shell .room-subtitle,
+.app-shell .room-list-title {
+  text-align: center;
+  color: var(--cream-muted);
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  margin: 0 0 0.75rem;
+}
+
+.app-shell .room-code {
+  flex: 1;
+  text-align: center;
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: bold;
+  letter-spacing: 0.3em;
+  color: var(--gold-light);
+  background: rgba(240, 207, 109, 0.1);
+  border: 1px dashed var(--gold);
+  border-radius: 8px;
+  padding: 0.4rem 0.6rem;
 }
 
 .app-shell .notice {
-  background: #fff3cd;
+  background: linear-gradient(165deg, var(--royal-light), var(--royal));
   border: 1px solid var(--gold);
   border-radius: 8px;
   padding: 0.75rem 1rem;
   max-width: 640px;
   margin: 0 auto 1rem;
+  color: var(--cream);
 }
 
 .app-shell .room-list {
@@ -127,11 +268,18 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: white;
+  background: rgba(240, 207, 109, 0.06);
   border: 1px solid var(--gold);
-  border-radius: 8px;
-  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+  padding: 0.6rem 0.9rem;
   margin-bottom: 0.5rem;
+  transition: box-shadow 0.12s ease, transform 0.12s ease, background 0.12s ease;
+}
+
+.app-shell .room-list-item:hover {
+  background: rgba(240, 207, 109, 0.12);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+  transform: translateY(-1px);
 }
 
 .app-shell .roster-list {
@@ -140,10 +288,56 @@ body {
 }
 
 .app-shell .roster-list li {
-  background: white;
-  border-radius: 6px;
-  padding: 0.4rem 0.6rem;
-  margin-bottom: 0.3rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: rgba(240, 207, 109, 0.06);
+  border: 1px solid rgba(240, 207, 109, 0.35);
+  border-radius: 10px;
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.4rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+.app-shell .roster-list .avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: linear-gradient(180deg, var(--gold-light), var(--gold));
+  color: var(--ink);
+  font-weight: bold;
+}
+
+.app-shell .roster-list .player-name {
+  font-weight: 600;
+}
+
+.app-shell .badge {
+  font-size: 0.75rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(240, 207, 109, 0.2);
+  color: var(--cream);
+}
+
+.app-shell .badge--host {
+  background: linear-gradient(180deg, var(--gold-light), var(--gold));
+  color: var(--ink);
+  font-weight: bold;
+}
+
+.app-shell .badge--ready {
+  background: var(--gem-emerald);
+  color: white;
+}
+
+.app-shell .badge--waiting {
+  background: rgba(240, 207, 109, 0.15);
+  color: var(--cream-muted);
 }
 
 .app-shell .token-bank {
@@ -223,23 +417,25 @@ body {
 }
 
 .app-shell .noble-tile {
-  background: var(--gold-light);
-  border: 2px solid var(--gold);
+  background: linear-gradient(180deg, var(--gold-light), var(--gold));
+  border: 2px solid var(--gold-deep);
   border-radius: 8px;
   padding: 0.5rem 0.75rem;
+  color: var(--ink);
 }
 
 .app-shell .player-panel {
   border: 1px solid var(--gold);
   border-radius: 8px;
   padding: 0.5rem 0.75rem;
-  background: white;
+  background: rgba(240, 207, 109, 0.06);
+  color: var(--cream);
 }
 
 .app-shell .player-panel--active {
-  border-color: var(--gem-gold);
+  border-color: var(--gold-light);
   border-width: 3px;
-  box-shadow: 0 0 0 2px var(--gold-light);
+  box-shadow: 0 0 0 2px rgba(240, 207, 109, 0.4);
 }
 
 .app-shell .board-scene {
@@ -252,19 +448,42 @@ body {
 }
 
 .app-shell .card-overlay {
-  background: var(--parchment);
+  background: var(--parchment-dark);
   border: 1px solid var(--gold);
   border-radius: 6px;
   padding: 0.4rem 0.6rem;
   text-align: center;
   white-space: nowrap;
+  color: var(--ink);
 }
 
 .app-shell .token-chip-label {
-  background: var(--parchment);
+  background: var(--parchment-dark);
   border: 1px solid var(--gold);
   border-radius: 999px;
   padding: 0.1rem 0.5rem;
   font-size: 0.8rem;
   font-weight: bold;
+  color: var(--ink);
+}
+
+@media (max-width: 480px) {
+  .app-shell {
+    padding: 1.5rem 0.75rem;
+  }
+
+  .app-shell h1 {
+    font-size: 1.5rem;
+    letter-spacing: 0.12em;
+  }
+
+  .app-shell .panel {
+    padding: 1.1rem;
+    border-radius: 12px;
+  }
+
+  .app-shell .room-code {
+    font-size: 1.1rem;
+    letter-spacing: 0.15em;
+  }
 }

@@ -45,6 +45,7 @@ function makeGameClient(state: GameState): RoomClient {
     createRoom: vi.fn(),
     joinRoom: vi.fn(),
     rejoinRoom: vi.fn(),
+    leaveRoom: vi.fn(),
     startGame: vi.fn(),
     onRoomUpdate: vi.fn().mockReturnValue(() => undefined),
     setReady: vi.fn(),
@@ -122,5 +123,34 @@ describe('GameBoard', () => {
     render(<GameBoard gameClient={gameClient} myPlayerId="p1" />);
 
     expect(screen.getByText('게임 종료! 승자: 호스트')).toBeInTheDocument();
+  });
+
+  it('exits only after the player confirms the exit prompt', async () => {
+    const user = userEvent.setup();
+    const state = makeState();
+    const gameClient = makeGameClient(state);
+    const onExit = vi.fn();
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+
+    render(<GameBoard gameClient={gameClient} myPlayerId="p1" onExit={onExit} />);
+    await user.click(screen.getByRole('button', { name: '나가기' }));
+
+    expect(confirmSpy).toHaveBeenCalled();
+    expect(onExit).not.toHaveBeenCalled();
+
+    confirmSpy.mockReturnValue(true);
+    await user.click(screen.getByRole('button', { name: '나가기' }));
+
+    expect(onExit).toHaveBeenCalled();
+    confirmSpy.mockRestore();
+  });
+
+  it('does not show an exit button when no onExit handler is provided', () => {
+    const state = makeState();
+    const gameClient = makeGameClient(state);
+
+    render(<GameBoard gameClient={gameClient} myPlayerId="p1" />);
+
+    expect(screen.queryByRole('button', { name: '나가기' })).not.toBeInTheDocument();
   });
 });

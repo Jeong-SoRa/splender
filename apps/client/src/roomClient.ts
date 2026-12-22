@@ -60,6 +60,7 @@ export interface RoomClient {
   createRoom(hostName: string): Promise<Room>;
   joinRoom(code: string, playerName: string): Promise<Room>;
   rejoinRoom(code: string): Promise<RejoinResult | null>;
+  leaveRoom(code: string): void;
   startGame(code: string): Promise<Room>;
   setReady(ready: boolean): Promise<Room>;
   onRoomUpdate(listener: (room: Room) => void): () => void;
@@ -221,6 +222,12 @@ export function createSocketRoomClient(url: string, options: SocketRoomClientOpt
           },
         );
       });
+    },
+    leaveRoom(code: string): void {
+      clearStoredReconnect(code);
+      if (activeRoomCode === code) {
+        activeRoomCode = null;
+      }
     },
     startGame(code: string): Promise<Room> {
       return new Promise((resolve, reject) => {

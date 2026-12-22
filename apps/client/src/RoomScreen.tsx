@@ -7,9 +7,10 @@ interface RoomScreenProps {
   room: Room;
   myPlayerId: string;
   cardArtworkUrl?: (card: GameCard) => string;
+  onExit: () => void;
 }
 
-function RoomScreen({ roomClient, room, myPlayerId, cardArtworkUrl }: RoomScreenProps) {
+function RoomScreen({ roomClient, room, myPlayerId, cardArtworkUrl, onExit }: RoomScreenProps) {
   const [error, setError] = useState<string | null>(null);
 
   async function handleStartGame(): Promise<void> {
@@ -31,14 +32,30 @@ function RoomScreen({ roomClient, room, myPlayerId, cardArtworkUrl }: RoomScreen
 
   return (
     <div className="panel">
-      <p>{room.code}</p>
+      <div className="panel-header">
+        {!room.started && (
+          <button type="button" className="btn-icon" onClick={onExit} aria-label="뒤로가기">
+            ← 뒤로가기
+          </button>
+        )}
+        <p className="room-code">{room.code}</p>
+      </div>
+      <p className="room-subtitle">참가자를 기다리는 중</p>
       <ul className="roster-list">
         {room.players.map((player) => {
           const isHost = player.id === room.hostId;
+          const badgeClass = isHost
+            ? 'badge badge--host'
+            : player.ready
+              ? 'badge badge--ready'
+              : 'badge badge--waiting';
           return (
             <li key={player.id}>
-              <span>{player.name}</span>{' '}
-              <span>{isHost ? '(방장)' : player.ready ? '(준비완료)' : '(대기중)'}</span>
+              <span className="avatar" aria-hidden="true">
+                {player.name.charAt(0)}
+              </span>
+              <span className="player-name">{player.name}</span>{' '}
+              <span className={badgeClass}>{isHost ? '(방장)' : player.ready ? '(준비완료)' : '(대기중)'}</span>
               {!isHost && player.id === myPlayerId && (
                 <button
                   type="button"
@@ -53,13 +70,18 @@ function RoomScreen({ roomClient, room, myPlayerId, cardArtworkUrl }: RoomScreen
         })}
       </ul>
       {room.started ? (
-        <GameBoard gameClient={roomClient} myPlayerId={myPlayerId} cardArtworkUrl={cardArtworkUrl} />
+        <GameBoard
+          gameClient={roomClient}
+          myPlayerId={myPlayerId}
+          cardArtworkUrl={cardArtworkUrl}
+          onExit={onExit}
+        />
       ) : (
-        <button type="button" className="btn" onClick={handleStartGame}>
+        <button type="button" className="btn btn-primary" onClick={handleStartGame}>
           게임 시작
         </button>
       )}
-      {error && <p>{error}</p>}
+      {error && <p className="error-text">{error}</p>}
     </div>
   );
 }

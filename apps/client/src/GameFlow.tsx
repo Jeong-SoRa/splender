@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Lobby from './Lobby';
 import RoomScreen from './RoomScreen';
 import type { ConnectionStatus, GameCard, Room, RoomClient } from './roomClient';
@@ -15,8 +15,17 @@ function GameFlow({ roomClient, cardArtworkUrl }: GameFlowProps) {
   const [myPlayerId, setMyPlayerId] = useState<string | null>(null);
   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('connecting');
   const [showSlowConnectionNotice, setShowSlowConnectionNotice] = useState(false);
+  const activeRoomCodeRef = useRef<string | null>(null);
 
-  useEffect(() => roomClient.onRoomUpdate(setRoom), [roomClient]);
+  useEffect(
+    () =>
+      roomClient.onRoomUpdate((updatedRoom) => {
+        if (activeRoomCodeRef.current === updatedRoom.code) {
+          setRoom(updatedRoom);
+        }
+      }),
+    [roomClient],
+  );
   useEffect(() => roomClient.onConnectionStatus(setConnectionStatus), [roomClient]);
 
   useEffect(() => {
@@ -29,8 +38,18 @@ function GameFlow({ roomClient, cardArtworkUrl }: GameFlowProps) {
   }, [connectionStatus]);
 
   function handleRoomReady(enteredRoom: Room, playerId: string): void {
+    activeRoomCodeRef.current = enteredRoom.code;
     setRoom(enteredRoom);
     setMyPlayerId(playerId);
+  }
+
+  function handleExitRoom(): void {
+    if (room) {
+      roomClient.leaveRoom(room.code);
+    }
+    activeRoomCodeRef.current = null;
+    setRoom(null);
+    setMyPlayerId(null);
   }
 
   return (
@@ -44,6 +63,7 @@ function GameFlow({ roomClient, cardArtworkUrl }: GameFlowProps) {
           room={room}
           myPlayerId={myPlayerId}
           cardArtworkUrl={cardArtworkUrl}
+          onExit={handleExitRoom}
         />
       ) : (
         <Lobby roomClient={roomClient} onRoomReady={handleRoomReady} />

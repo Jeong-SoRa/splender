@@ -7,12 +7,13 @@ interface GameBoardProps {
   gameClient: RoomClient;
   myPlayerId: string;
   cardArtworkUrl?: (card: GameCard) => string;
+  onExit?: () => void;
 }
 
 const GEM_COLORS = ['diamond', 'sapphire', 'emerald', 'ruby', 'onyx'] as const;
 const DISCARD_COLORS: readonly string[] = [...GEM_COLORS, 'gold'];
 
-function GameBoard({ gameClient, myPlayerId, cardArtworkUrl }: GameBoardProps) {
+function GameBoard({ gameClient, myPlayerId, cardArtworkUrl, onExit }: GameBoardProps) {
   const [state, setState] = useState<GameState | null>(null);
   const [selectedColors, setSelectedColors] = useState<string[]>([]);
   const [discardAmounts, setDiscardAmounts] = useState<Record<string, string>>({});
@@ -20,13 +21,28 @@ function GameBoard({ gameClient, myPlayerId, cardArtworkUrl }: GameBoardProps) {
 
   useEffect(() => gameClient.onGameState(setState), [gameClient]);
 
+  function handleExitClick(): void {
+    if (window.confirm('게임을 나가시겠습니까?')) {
+      onExit?.();
+    }
+  }
+
   if (!state) {
     return <p>게임 상태를 불러오는 중...</p>;
   }
 
   if (state.status === 'finished') {
     const winner = state.players.find((p) => p.id === state.winnerId);
-    return <p>게임 종료! 승자: {winner?.name}</p>;
+    return (
+      <div>
+        <p>게임 종료! 승자: {winner?.name}</p>
+        {onExit && (
+          <button type="button" className="btn" onClick={onExit}>
+            나가기
+          </button>
+        )}
+      </div>
+    );
   }
 
   const myTurn = isMyTurn(state, myPlayerId);
@@ -79,7 +95,19 @@ function GameBoard({ gameClient, myPlayerId, cardArtworkUrl }: GameBoardProps) {
 
   return (
     <div>
-      <h2>게임 보드</h2>
+      <div className="panel-header">
+        {onExit && (
+          <button type="button" className="btn-icon" onClick={handleExitClick} aria-label="뒤로가기">
+            ← 뒤로가기
+          </button>
+        )}
+        <h2>게임 보드</h2>
+        {onExit && (
+          <button type="button" className="btn btn-exit" onClick={handleExitClick}>
+            나가기
+          </button>
+        )}
+      </div>
 
       <section>
         <h3>은행 & 카드 보드</h3>
@@ -162,7 +190,7 @@ function GameBoard({ gameClient, myPlayerId, cardArtworkUrl }: GameBoardProps) {
       </section>
 
       {myPlayer && <p>내 토큰: {JSON.stringify(myPlayer.tokens)}</p>}
-      {error && <p>{error}</p>}
+      {error && <p className="error-text">{error}</p>}
     </div>
   );
 }

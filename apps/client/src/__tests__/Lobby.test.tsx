@@ -10,6 +10,7 @@ function makeRoomClient(overrides: Partial<RoomClient> = {}): RoomClient {
     createRoom: vi.fn(),
     joinRoom: vi.fn(),
     rejoinRoom: vi.fn().mockResolvedValue(null),
+    leaveRoom: vi.fn(),
     startGame: vi.fn(),
     setReady: vi.fn(),
     onRoomUpdate: vi.fn().mockReturnValue(() => undefined),
@@ -41,12 +42,24 @@ describe('Lobby', () => {
     expect(screen.getByLabelText('내 이름')).toBeInTheDocument();
   });
 
-  it('does not show the name input when a name is already stored', () => {
+  it('always shows the name input, pre-filled with the stored name if there is one', () => {
     window.localStorage.setItem(PLAYER_NAME_STORAGE_KEY, '호스트');
 
     render(<Lobby roomClient={makeRoomClient()} onRoomReady={vi.fn()} />);
 
-    expect(screen.queryByLabelText('내 이름')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('내 이름')).toHaveValue('호스트');
+  });
+
+  it('does not show a back button', () => {
+    render(<Lobby roomClient={makeRoomClient()} onRoomReady={vi.fn()} />);
+
+    expect(screen.queryByRole('button', { name: '뒤로가기' })).not.toBeInTheDocument();
+  });
+
+  it('does not show a divider between creating and joining a room', () => {
+    render(<Lobby roomClient={makeRoomClient()} onRoomReady={vi.fn()} />);
+
+    expect(screen.queryByText('또는')).not.toBeInTheDocument();
   });
 
   it('creates a room with the typed name, saves it, and hands off the result', async () => {
@@ -86,7 +99,7 @@ describe('Lobby', () => {
     });
 
     render(<Lobby roomClient={roomClient} onRoomReady={onRoomReady} />);
-    await user.type(screen.getByLabelText('방 코드'), 'AB12');
+    await user.type(screen.getByLabelText('코드로 참가하기'), 'AB12');
     await user.click(screen.getByRole('button', { name: '입장하기' }));
 
     await waitFor(() => expect(onRoomReady).toHaveBeenCalledWith(resumedRoom, 'p2'));
@@ -109,7 +122,7 @@ describe('Lobby', () => {
 
     render(<Lobby roomClient={roomClient} onRoomReady={onRoomReady} />);
     await user.type(screen.getByLabelText('내 이름'), '참가자');
-    await user.type(screen.getByLabelText('방 코드'), 'AB12');
+    await user.type(screen.getByLabelText('코드로 참가하기'), 'AB12');
     await user.click(screen.getByRole('button', { name: '입장하기' }));
 
     await waitFor(() => expect(onRoomReady).toHaveBeenCalledWith(joinedRoom, 'p2'));
@@ -124,7 +137,7 @@ describe('Lobby', () => {
 
     render(<Lobby roomClient={roomClient} onRoomReady={vi.fn()} />);
     await user.type(screen.getByLabelText('내 이름'), '참가자');
-    await user.type(screen.getByLabelText('방 코드'), 'ZZZZ');
+    await user.type(screen.getByLabelText('코드로 참가하기'), 'ZZZZ');
     await user.click(screen.getByRole('button', { name: '입장하기' }));
 
     await waitFor(() =>

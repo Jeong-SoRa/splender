@@ -19,6 +19,7 @@ function makeRoomClient() {
     createRoom: vi.fn(),
     joinRoom: vi.fn(),
     rejoinRoom: vi.fn(),
+    leaveRoom: vi.fn(),
     startGame: vi.fn(),
     setReady: vi.fn(),
     onRoomUpdate: vi.fn().mockReturnValue(() => undefined),
