@@ -1,5 +1,5 @@
 :root {
-  --felt: #1b4332;
+  --felt: #3a1145;
   --parchment: #f3e9d2;
   --parchment-dark: #e4d6b0;
   --ink: #2b2b2b;
@@ -58,6 +58,41 @@ body {
 
 .app-shell .btn:hover {
   background: var(--gold-light);
+}
+
+.app-shell .btn-primary {
+  background: var(--gold);
+  font-weight: bold;
+}
+
+.app-shell .btn-primary:hover {
+  background: var(--gold-light);
+}
+
+.app-shell .divider {
+  text-align: center;
+  color: var(--ink);
+  opacity: 0.6;
+  margin: 1rem 0;
+  font-size: 0.9rem;
+}
+
+.app-shell .code-join-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.app-shell .code-join-row .input-field {
+  flex: 1;
+  margin-bottom: 0;
+}
+
+.app-shell .code-join-row .btn {
+  margin: 0;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .app-shell .input-field {

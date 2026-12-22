@@ -59,17 +59,21 @@ function Lobby({ roomClient, onRoomReady }: LobbyProps) {
         </div>
       )}
 
-      <div className="input-field">
-        <label htmlFor="room-code">방 코드</label>
-        <input id="room-code" value={code} onChange={(e) => setCode(e.target.value)} />
-      </div>
-
-      <button type="button" className="btn" onClick={handleCreateRoom}>
+      <button type="button" className="btn btn-primary" onClick={handleCreateRoom}>
         방 만들기
       </button>
-      <button type="button" className="btn" onClick={() => handleJoinRoom(code)}>
-        입장하기
-      </button>
+
+      <p className="divider">또는</p>
+
+      <div className="code-join-row">
+        <div className="input-field">
+          <label htmlFor="room-code">방 코드</label>
+          <input id="room-code" value={code} onChange={(e) => setCode(e.target.value)} />
+        </div>
+        <button type="button" className="btn" onClick={() => handleJoinRoom(code)}>
+          입장하기
+        </button>
+      </div>
 
       {error && <p>{error}</p>}
 
