@@ -19,14 +19,14 @@
 
 body {
   margin: 0;
-  font-family: 'Segoe UI', system-ui, sans-serif;
-  background: var(--felt);
-  color: var(--ink);
 }
 
 .app-shell {
   min-height: 100vh;
   padding: 2rem 1rem;
+  background: var(--felt);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  color: var(--ink);
 }
 
 .app-shell h1 {
@@ -36,7 +36,7 @@ body {
   text-transform: uppercase;
 }
 
-.panel {
+.app-shell .panel {
   max-width: 640px;
   margin: 0 auto;
   background: var(--parchment);
@@ -45,7 +45,7 @@ body {
   padding: 1.5rem;
 }
 
-.btn {
+.app-shell .btn {
   font: inherit;
   padding: 0.5rem 1.25rem;
   border-radius: 8px;
@@ -56,16 +56,16 @@ body {
   margin: 0.25rem 0.5rem 0.25rem 0;
 }
 
-.btn:hover {
+.app-shell .btn:hover {
   background: var(--gold-light);
 }
 
-.input-field {
+.app-shell .input-field {
   display: block;
   margin-bottom: 1rem;
 }
 
-.input-field input {
+.app-shell .input-field input {
   display: block;
   font: inherit;
   padding: 0.4rem 0.6rem;
@@ -74,7 +74,7 @@ body {
   margin-top: 0.25rem;
 }
 
-.notice {
+.app-shell .notice {
   background: #fff3cd;
   border: 1px solid var(--gold);
   border-radius: 8px;
@@ -83,12 +83,12 @@ body {
   margin: 0 auto 1rem;
 }
 
-.room-list {
+.app-shell .room-list {
   list-style: none;
   padding: 0;
 }
 
-.room-list-item {
+.app-shell .room-list-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -99,25 +99,25 @@ body {
   margin-bottom: 0.5rem;
 }
 
-.roster-list {
+.app-shell .roster-list {
   list-style: none;
   padding: 0;
 }
 
-.roster-list li {
+.app-shell .roster-list li {
   background: white;
   border-radius: 6px;
   padding: 0.4rem 0.6rem;
   margin-bottom: 0.3rem;
 }
 
-.token-bank {
+.app-shell .token-bank {
   display: flex;
   gap: 0.5rem;
   flex-wrap: wrap;
 }
 
-.token-chip {
+.app-shell .token-chip {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -130,34 +130,34 @@ body {
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
 }
 
-.token-chip--diamond {
+.app-shell .token-chip--diamond {
   background: var(--gem-diamond);
   color: var(--ink);
   text-shadow: none;
 }
-.token-chip--sapphire {
+.app-shell .token-chip--sapphire {
   background: var(--gem-sapphire);
 }
-.token-chip--emerald {
+.app-shell .token-chip--emerald {
   background: var(--gem-emerald);
 }
-.token-chip--ruby {
+.app-shell .token-chip--ruby {
   background: var(--gem-ruby);
 }
-.token-chip--onyx {
+.app-shell .token-chip--onyx {
   background: var(--gem-onyx);
 }
-.token-chip--gold {
+.app-shell .token-chip--gold {
   background: var(--gem-gold);
 }
 
-.card-board {
+.app-shell .card-board {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
 }
 
-.card-slot {
+.app-shell .card-slot {
   width: 9rem;
   min-height: 7rem;
   background: var(--parchment-dark);
@@ -166,42 +166,42 @@ body {
   padding: 0.5rem;
 }
 
-.card-slot--diamond {
+.app-shell .card-slot--diamond {
   border-color: var(--gem-diamond);
 }
-.card-slot--sapphire {
+.app-shell .card-slot--sapphire {
   border-color: var(--gem-sapphire);
 }
-.card-slot--emerald {
+.app-shell .card-slot--emerald {
   border-color: var(--gem-emerald);
 }
-.card-slot--ruby {
+.app-shell .card-slot--ruby {
   border-color: var(--gem-ruby);
 }
-.card-slot--onyx {
+.app-shell .card-slot--onyx {
   border-color: var(--gem-onyx);
 }
 
-.card-slot img {
+.app-shell .card-slot img {
   max-width: 100%;
   border-radius: 4px;
 }
 
-.noble-tile {
+.app-shell .noble-tile {
   background: var(--gold-light);
   border: 2px solid var(--gold);
   border-radius: 8px;
   padding: 0.5rem 0.75rem;
 }
 
-.player-panel {
+.app-shell .player-panel {
   border: 1px solid var(--gold);
   border-radius: 8px;
   padding: 0.5rem 0.75rem;
   background: white;
 }
 
-.player-panel--active {
+.app-shell .player-panel--active {
   border-color: var(--gem-gold);
   border-width: 3px;
   box-shadow: 0 0 0 2px var(--gold-light);
