@@ -10,6 +10,7 @@ function makeRoomClient(overrides: Partial<RoomClient> = {}): RoomClient {
     joinRoom: vi.fn(),
     rejoinRoom: vi.fn().mockResolvedValue(null),
     startGame: vi.fn(),
+    setReady: vi.fn(),
     onRoomUpdate: vi.fn().mockReturnValue(() => undefined),
     onGameState: vi.fn().mockReturnValue(() => undefined),
     onConnectionStatus: vi.fn((listener: (status: ConnectionStatus) => void) => {
@@ -104,7 +105,7 @@ describe('GameFlow', () => {
     const createdRoom: Room = {
       code: 'AB12',
       hostId: 'p1',
-      players: [{ id: 'p1', name: '호스트' }],
+      players: [{ id: 'p1', name: '호스트', ready: false }],
       started: false,
     };
     const roomClient = makeRoomClient({ createRoom: vi.fn().mockResolvedValue(createdRoom) });

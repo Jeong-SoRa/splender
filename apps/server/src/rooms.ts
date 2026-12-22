@@ -1,6 +1,7 @@
 export interface Player {
   readonly id: string;
   readonly name: string;
+  readonly ready: boolean;
 }
 
 export interface Room {
@@ -28,6 +29,20 @@ export class NotEnoughPlayersError extends Error {
   constructor(code: string) {
     super(`Not enough players to start room: ${code}`);
     this.name = 'NotEnoughPlayersError';
+  }
+}
+
+export class PlayersNotReadyError extends Error {
+  constructor(code: string) {
+    super(`Not every player is ready in room: ${code}`);
+    this.name = 'PlayersNotReadyError';
+  }
+}
+
+export class PlayerNotFoundError extends Error {
+  constructor(code: string, playerId: string) {
+    super(`Player ${playerId} not found in room: ${code}`);
+    this.name = 'PlayerNotFoundError';
   }
 }
 
@@ -64,7 +79,7 @@ export class RoomManager {
       code = generateCode();
     }
 
-    const host: Player = { id: generatePlayerId(), name: hostName };
+    const host: Player = { id: generatePlayerId(), name: hostName, ready: false };
     const room: MutableRoom = { code, hostId: host.id, players: [host], started: false };
     this.rooms.set(code, room);
 
@@ -78,7 +93,19 @@ export class RoomManager {
       throw new RoomFullError(code);
     }
 
-    room.players.push({ id: generatePlayerId(), name: playerName });
+    room.players.push({ id: generatePlayerId(), name: playerName, ready: false });
+
+    return this.toRoom(room);
+  }
+
+  setReady(code: string, playerId: string, ready: boolean): Room {
+    const room = this.getRoomOrThrow(code);
+    const player = room.players.find((p) => p.id === playerId);
+    if (!player) {
+      throw new PlayerNotFoundError(code, playerId);
+    }
+
+    room.players = room.players.map((p) => (p.id === playerId ? { ...p, ready } : p));
 
     return this.toRoom(room);
   }
@@ -88,6 +115,13 @@ export class RoomManager {
 
     if (room.players.length < MIN_PLAYERS_TO_START) {
       throw new NotEnoughPlayersError(code);
+    }
+
+    const nonHostPlayersNotReady = room.players.some(
+      (p) => p.id !== room.hostId && !p.ready,
+    );
+    if (nonHostPlayersNotReady) {
+      throw new PlayersNotReadyError(code);
     }
 
     room.started = true;

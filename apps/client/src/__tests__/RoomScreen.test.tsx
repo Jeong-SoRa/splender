@@ -10,6 +10,7 @@ function makeRoomClient(overrides: Partial<RoomClient> = {}): RoomClient {
     joinRoom: vi.fn(),
     rejoinRoom: vi.fn().mockResolvedValue(null),
     startGame: vi.fn(),
+    setReady: vi.fn(),
     onRoomUpdate: vi.fn().mockReturnValue(() => undefined),
     onGameState: vi.fn().mockReturnValue(() => undefined),
     onConnectionStatus: vi.fn((listener) => {
@@ -32,7 +33,7 @@ function makeRoom(overrides: Partial<Room> = {}): Room {
   return {
     code: 'AB12',
     hostId: 'p1',
-    players: [{ id: 'p1', name: '호스트' }],
+    players: [{ id: 'p1', name: '호스트', ready: false }],
     started: false,
     ...overrides,
   };
@@ -70,6 +71,69 @@ describe('RoomScreen', () => {
 
     await waitFor(() =>
       expect(screen.getByText('최소 2명이 있어야 게임을 시작할 수 있습니다.')).toBeInTheDocument(),
+    );
+  });
+
+  it('labels the host and does not offer them a ready toggle', () => {
+    const roomClient = makeRoomClient();
+
+    render(<RoomScreen roomClient={roomClient} room={makeRoom()} myPlayerId="p1" />);
+
+    expect(screen.getByText('호스트')).toBeInTheDocument();
+    expect(screen.getByText('(방장)')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '준비 완료' })).not.toBeInTheDocument();
+  });
+
+  it("shows a non-host participant's ready status and a toggle button for the current player", () => {
+    const roomClient = makeRoomClient();
+    const room = makeRoom({
+      players: [
+        { id: 'p1', name: '호스트', ready: false },
+        { id: 'p2', name: '참가자', ready: false },
+      ],
+    });
+
+    render(<RoomScreen roomClient={roomClient} room={room} myPlayerId="p2" />);
+
+    expect(screen.getByText('(대기중)')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '준비 완료' })).toBeInTheDocument();
+  });
+
+  it('lets the current non-host player toggle their ready state', async () => {
+    const user = userEvent.setup();
+    const roomClient = makeRoomClient({ setReady: vi.fn().mockResolvedValue(makeRoom()) });
+    const room = makeRoom({
+      players: [
+        { id: 'p1', name: '호스트', ready: false },
+        { id: 'p2', name: '참가자', ready: false },
+      ],
+    });
+
+    render(<RoomScreen roomClient={roomClient} room={room} myPlayerId="p2" />);
+    await user.click(screen.getByRole('button', { name: '준비 완료' }));
+
+    expect(roomClient.setReady).toHaveBeenCalledWith(true);
+  });
+
+  it('shows a specific error when starting before every participant is ready', async () => {
+    const user = userEvent.setup();
+    const roomClient = makeRoomClient({
+      startGame: vi.fn().mockRejectedValue(new Error('PLAYERS_NOT_READY')),
+    });
+    const room = makeRoom({
+      players: [
+        { id: 'p1', name: '호스트', ready: false },
+        { id: 'p2', name: '참가자', ready: false },
+      ],
+    });
+
+    render(<RoomScreen roomClient={roomClient} room={room} myPlayerId="p1" />);
+    await user.click(screen.getByRole('button', { name: '게임 시작' }));
+
+    await waitFor(() =>
+      expect(
+        screen.getByText('모든 참가자가 준비를 완료해야 시작할 수 있습니다.'),
+      ).toBeInTheDocument(),
     );
   });
 

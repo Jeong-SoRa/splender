@@ -11,6 +11,7 @@ function makeRoomClient() {
     joinRoom: vi.fn(),
     rejoinRoom: vi.fn(),
     startGame: vi.fn(),
+    setReady: vi.fn(),
     onRoomUpdate: vi.fn().mockReturnValue(() => undefined),
     onGameState: vi.fn().mockReturnValue(() => undefined),
     onConnectionStatus: vi.fn((listener: (status: 'connecting' | 'connected' | 'reconnecting') => void) => {
@@ -103,7 +104,7 @@ describe('PrivatePage', () => {
     const startedRoom: Room = {
       code: 'AB12',
       hostId: 'p1',
-      players: [{ id: 'p1', name: '호스트' }],
+      players: [{ id: 'p1', name: '호스트', ready: false }],
       started: true,
     };
     const roomClient = {

@@ -18,6 +18,8 @@ import type { GameManager } from './game/manager';
 import type { ReconnectRegistry } from './reconnect';
 import {
   NotEnoughPlayersError,
+  PlayerNotFoundError,
+  PlayersNotReadyError,
   RoomFullError,
   RoomNotFoundError,
   type RoomManager,
@@ -34,6 +36,10 @@ interface JoinRoomPayload {
 
 interface StartGamePayload {
   code: string;
+}
+
+interface SetReadyPayload {
+  ready: boolean;
 }
 
 interface RejoinRoomPayload {
@@ -68,6 +74,8 @@ const ERROR_CODES = [
   [RoomNotFoundError, 'ROOM_NOT_FOUND'],
   [RoomFullError, 'ROOM_FULL'],
   [NotEnoughPlayersError, 'NOT_ENOUGH_PLAYERS'],
+  [PlayersNotReadyError, 'PLAYERS_NOT_READY'],
+  [PlayerNotFoundError, 'PLAYER_NOT_FOUND'],
   [GameNotFoundError, 'GAME_NOT_FOUND'],
   [GameFinishedError, 'GAME_FINISHED'],
   [NotPlayerTurnError, 'NOT_PLAYER_TURN'],
@@ -159,6 +167,22 @@ export function attachRoomHandlers(
         io.to(room.code).emit('room:update', room);
         io.to(room.code).emit('game:state', gameState);
         broadcastRoomList();
+      } catch (error) {
+        ack({ error: toErrorCode(error) });
+      }
+    });
+
+    socket.on('room:setReady', (payload: SetReadyPayload, ack: (result: unknown) => void) => {
+      const identity = boundIdentity();
+      if (!identity) {
+        ack({ error: 'NOT_IN_ROOM' });
+        return;
+      }
+
+      try {
+        const room = roomManager.setReady(identity.roomCode, identity.playerId, payload.ready);
+        ack(room);
+        io.to(room.code).emit('room:update', room);
       } catch (error) {
         ack({ error: toErrorCode(error) });
       }

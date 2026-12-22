@@ -140,12 +140,61 @@ describe('room socket handlers', () => {
     await new Promise((resolve) =>
       guest.emit('room:join', { code: created.code, playerName: '참가자' }, resolve),
     );
+    await new Promise((resolve) => guest.emit('room:setReady', { ready: true }, resolve));
 
     const started = await new Promise<{ started: boolean }>((resolve) =>
       host.emit('room:start', { code: created.code }, resolve),
     );
 
     expect(started.started).toBe(true);
+  });
+
+  it('reports PLAYERS_NOT_READY when a non-host player has not readied up', async () => {
+    const host = connect();
+    const created = await new Promise<{ code: string }>((resolve) =>
+      host.emit('room:create', { hostName: '호스트' }, resolve),
+    );
+    const guest = connect();
+    await new Promise((resolve) =>
+      guest.emit('room:join', { code: created.code, playerName: '참가자' }, resolve),
+    );
+
+    const result = await new Promise<{ error: string }>((resolve) =>
+      host.emit('room:start', { code: created.code }, resolve),
+    );
+
+    expect(result.error).toBe('PLAYERS_NOT_READY');
+  });
+
+  it('lets a non-host player toggle their own ready state, broadcast to the room', async () => {
+    const host = connect();
+    const created = await new Promise<{ code: string }>((resolve) =>
+      host.emit('room:create', { hostName: '호스트' }, resolve),
+    );
+    const guest = connect();
+    await new Promise((resolve) =>
+      guest.emit('room:join', { code: created.code, playerName: '참가자' }, resolve),
+    );
+
+    // Register the listener before triggering setReady, but filter for the
+    // specific update it causes — an earlier (e.g. join) broadcast may still
+    // be in flight and would otherwise be mistaken for the one we want.
+    const hostSawReadyUpdate = new Promise<{ players: Array<{ ready: boolean }> }>((resolve) => {
+      function handleUpdate(update: { players: Array<{ ready: boolean }> }): void {
+        if (update.players[1]?.ready) {
+          host.off('room:update', handleUpdate);
+          resolve(update);
+        }
+      }
+      host.on('room:update', handleUpdate);
+    });
+    const ack = await new Promise<{ players: Array<{ ready: boolean }> }>((resolve) =>
+      guest.emit('room:setReady', { ready: true }, resolve),
+    );
+
+    expect(ack.players[1].ready).toBe(true);
+    const update = await hostSawReadyUpdate;
+    expect(update.players[1].ready).toBe(true);
   });
 
   it('reports NOT_ENOUGH_PLAYERS when starting with only the host present', async () => {
@@ -188,6 +237,7 @@ describe('room socket handlers', () => {
     await new Promise((resolve) =>
       guest.emit('room:join', { code: created.code, playerName: '참가자' }, resolve),
     );
+    await new Promise((resolve) => guest.emit('room:setReady', { ready: true }, resolve));
 
     const guestSawState = new Promise<{ players: unknown[] }>((resolve) =>
       guest.on('game:state', resolve),
@@ -207,6 +257,7 @@ describe('room socket handlers', () => {
     await new Promise((resolve) =>
       guest.emit('room:join', { code: created.code, playerName: '참가자' }, resolve),
     );
+    await new Promise((resolve) => guest.emit('room:setReady', { ready: true }, resolve));
     await new Promise((resolve) => host.emit('room:start', { code: created.code }, resolve));
     // drain the initial game:state broadcast triggered by room:start before listening
     // for the one produced by the action below
@@ -233,6 +284,7 @@ describe('room socket handlers', () => {
     await new Promise((resolve) =>
       guest.emit('room:join', { code: created.code, playerName: '참가자' }, resolve),
     );
+    await new Promise((resolve) => guest.emit('room:setReady', { ready: true }, resolve));
     await new Promise((resolve) => host.emit('room:start', { code: created.code }, resolve));
 
     const result = await new Promise<{ error: string }>((resolve) =>
@@ -284,6 +336,7 @@ describe('room socket handlers', () => {
     await new Promise((resolve) =>
       guest.emit('room:join', { code: created.code, playerName: '참가자' }, resolve),
     );
+    await new Promise((resolve) => guest.emit('room:setReady', { ready: true }, resolve));
     await new Promise((resolve) => host.emit('room:start', { code: created.code }, resolve));
 
     host.disconnect();
@@ -318,6 +371,7 @@ describe('room socket handlers', () => {
     await new Promise((resolve) =>
       guest.emit('room:join', { code: created.code, playerName: '참가자' }, resolve),
     );
+    await new Promise((resolve) => guest.emit('room:setReady', { ready: true }, resolve));
     await new Promise((resolve) => host.emit('room:start', { code: created.code }, resolve));
     await new Promise((resolve) =>
       host.emit('game:takeTokens', { colors: ['diamond', 'sapphire', 'emerald'] }, resolve),

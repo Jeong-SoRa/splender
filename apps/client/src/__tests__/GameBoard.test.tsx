@@ -43,6 +43,7 @@ function makeGameClient(state: GameState): RoomClient {
     rejoinRoom: vi.fn(),
     startGame: vi.fn(),
     onRoomUpdate: vi.fn().mockReturnValue(() => undefined),
+    setReady: vi.fn(),
     onGameState: vi.fn((listener) => {
       listener(state);
       return () => undefined;

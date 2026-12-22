@@ -11,6 +11,7 @@ function makeRoomClient(overrides: Partial<RoomClient> = {}): RoomClient {
     joinRoom: vi.fn(),
     rejoinRoom: vi.fn().mockResolvedValue(null),
     startGame: vi.fn(),
+    setReady: vi.fn(),
     onRoomUpdate: vi.fn().mockReturnValue(() => undefined),
     onGameState: vi.fn().mockReturnValue(() => undefined),
     onConnectionStatus: vi.fn((listener) => {
@@ -54,7 +55,7 @@ describe('Lobby', () => {
     const createdRoom: Room = {
       code: 'AB12',
       hostId: 'p1',
-      players: [{ id: 'p1', name: '호스트' }],
+      players: [{ id: 'p1', name: '호스트', ready: false }],
       started: false,
     };
     const roomClient = makeRoomClient({ createRoom: vi.fn().mockResolvedValue(createdRoom) });
@@ -75,8 +76,8 @@ describe('Lobby', () => {
       code: 'AB12',
       hostId: 'p1',
       players: [
-        { id: 'p1', name: '호스트' },
-        { id: 'p2', name: '참가자' },
+        { id: 'p1', name: '호스트', ready: false },
+        { id: 'p2', name: '참가자', ready: false },
       ],
       started: true,
     };
@@ -99,8 +100,8 @@ describe('Lobby', () => {
       code: 'AB12',
       hostId: 'p1',
       players: [
-        { id: 'p1', name: '호스트' },
-        { id: 'p2', name: '참가자' },
+        { id: 'p1', name: '호스트', ready: false },
+        { id: 'p2', name: '참가자', ready: false },
       ],
       started: false,
     };
@@ -137,24 +138,24 @@ describe('Lobby', () => {
     const openRoom: Room = {
       code: 'OPEN',
       hostId: 'p1',
-      players: [{ id: 'p1', name: '호스트' }],
+      players: [{ id: 'p1', name: '호스트', ready: false }],
       started: false,
     };
     const fullRoom: Room = {
       code: 'FULL',
       hostId: 'p2',
       players: [
-        { id: 'p2', name: 'A' },
-        { id: 'p3', name: 'B' },
-        { id: 'p4', name: 'C' },
-        { id: 'p5', name: 'D' },
+        { id: 'p2', name: 'A', ready: false },
+        { id: 'p3', name: 'B', ready: false },
+        { id: 'p4', name: 'C', ready: false },
+        { id: 'p5', name: 'D', ready: false },
       ],
       started: false,
     };
     const startedRoom: Room = {
       code: 'GOGO',
       hostId: 'p6',
-      players: [{ id: 'p6', name: 'E' }],
+      players: [{ id: 'p6', name: 'E', ready: false }],
       started: true,
     };
     const roomClient = makeRoomClient({

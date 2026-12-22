@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   NotEnoughPlayersError,
+  PlayersNotReadyError,
   RoomFullError,
   RoomManager,
   RoomNotFoundError,
@@ -45,10 +46,11 @@ describe('RoomManager', () => {
     expect(() => manager.joinRoom(created.code, '참가자4')).toThrow(RoomFullError);
   });
 
-  it('starts the game once 2 or more players have joined', () => {
+  it('starts the game once 2 or more players have joined and everyone is ready', () => {
     const manager = new RoomManager();
     const created = manager.createRoom('호스트');
-    manager.joinRoom(created.code, '참가자1');
+    const joined = manager.joinRoom(created.code, '참가자1');
+    manager.setReady(created.code, joined.players[1].id, true);
 
     const started = manager.startGame(created.code);
 
@@ -60,6 +62,47 @@ describe('RoomManager', () => {
     const created = manager.createRoom('호스트');
 
     expect(() => manager.startGame(created.code)).toThrow(NotEnoughPlayersError);
+  });
+
+  it('new non-host players join as not ready', () => {
+    const manager = new RoomManager();
+    const created = manager.createRoom('호스트');
+
+    const joined = manager.joinRoom(created.code, '참가자1');
+
+    expect(joined.players[1].ready).toBe(false);
+  });
+
+  it('setReady toggles a non-host player\'s ready state', () => {
+    const manager = new RoomManager();
+    const created = manager.createRoom('호스트');
+    const joined = manager.joinRoom(created.code, '참가자1');
+
+    const ready = manager.setReady(created.code, joined.players[1].id, true);
+    expect(ready.players[1].ready).toBe(true);
+
+    const unready = manager.setReady(created.code, joined.players[1].id, false);
+    expect(unready.players[1].ready).toBe(false);
+  });
+
+  it('refuses to start until every non-host player is ready', () => {
+    const manager = new RoomManager();
+    const created = manager.createRoom('호스트');
+    manager.joinRoom(created.code, '참가자1');
+    const joined = manager.joinRoom(created.code, '참가자2');
+    manager.setReady(created.code, joined.players[1].id, true);
+    // players[2] (참가자2) never readies up
+
+    expect(() => manager.startGame(created.code)).toThrow(PlayersNotReadyError);
+  });
+
+  it('does not require the host to be ready to start', () => {
+    const manager = new RoomManager();
+    const created = manager.createRoom('호스트');
+    const joined = manager.joinRoom(created.code, '참가자1');
+    manager.setReady(created.code, joined.players[1].id, true);
+
+    expect(() => manager.startGame(created.code)).not.toThrow();
   });
 
   it('getRoom returns the current snapshot of an existing room', () => {

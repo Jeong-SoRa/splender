@@ -3,6 +3,7 @@ import { io, type Socket } from 'socket.io-client';
 export interface Player {
   readonly id: string;
   readonly name: string;
+  readonly ready: boolean;
 }
 
 export interface Room {
@@ -60,6 +61,7 @@ export interface RoomClient {
   joinRoom(code: string, playerName: string): Promise<Room>;
   rejoinRoom(code: string): Promise<RejoinResult | null>;
   startGame(code: string): Promise<Room>;
+  setReady(ready: boolean): Promise<Room>;
   onRoomUpdate(listener: (room: Room) => void): () => void;
   onGameState(listener: (state: GameState) => void): () => void;
   onConnectionStatus(listener: (status: ConnectionStatus) => void): () => void;
@@ -223,6 +225,17 @@ export function createSocketRoomClient(url: string, options: SocketRoomClientOpt
     startGame(code: string): Promise<Room> {
       return new Promise((resolve, reject) => {
         socket.emit('room:start', { code }, (result: Room | RoomErrorResponse) => {
+          if (isErrorResponse(result)) {
+            reject(new Error(result.error));
+            return;
+          }
+          resolve(result);
+        });
+      });
+    },
+    setReady(ready: boolean): Promise<Room> {
+      return new Promise((resolve, reject) => {
+        socket.emit('room:setReady', { ready }, (result: Room | RoomErrorResponse) => {
           if (isErrorResponse(result)) {
             reject(new Error(result.error));
             return;
