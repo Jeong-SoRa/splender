@@ -4,6 +4,10 @@ import { describe, expect, it, vi } from 'vitest';
 import GameBoard from '../GameBoard';
 import type { GameState, RoomClient } from '../roomClient';
 
+vi.mock('../three/BoardScene', () => ({
+  default: () => null,
+}));
+
 function emptyTokens(): Record<string, number> {
   return { diamond: 0, sapphire: 0, emerald: 0, ruby: 0, onyx: 0, gold: 0 };
 }
@@ -64,36 +68,13 @@ function makeGameClient(state: GameState): RoomClient {
 }
 
 describe('GameBoard', () => {
-  it('shows the bank token counts and the face-up board cards', () => {
+  it('renders without crashing once game state arrives (board/bank rendering is manual-QA only, see docs/superpowers/specs/2026-12-22-threejs-board-visuals.md)', () => {
     const state = makeState();
     const gameClient = makeGameClient(state);
 
     render(<GameBoard gameClient={gameClient} myPlayerId="p1" />);
 
-    expect(screen.getByText(/diamond: 4/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '구매 (L1-diamond-1)' })).toBeInTheDocument();
-  });
-
-  it('lets the current player purchase a board card', async () => {
-    const user = userEvent.setup();
-    const state = makeState();
-    const gameClient = makeGameClient(state);
-
-    render(<GameBoard gameClient={gameClient} myPlayerId="p1" />);
-    await user.click(screen.getByRole('button', { name: '구매 (L1-diamond-1)' }));
-
-    expect(gameClient.purchaseCard).toHaveBeenCalledWith('L1-diamond-1');
-  });
-
-  it('lets the current player reserve a board card', async () => {
-    const user = userEvent.setup();
-    const state = makeState();
-    const gameClient = makeGameClient(state);
-
-    render(<GameBoard gameClient={gameClient} myPlayerId="p1" />);
-    await user.click(screen.getByRole('button', { name: '예약 (L1-diamond-1)' }));
-
-    expect(gameClient.reserveBoardCard).toHaveBeenCalledWith('L1-diamond-1');
+    expect(screen.getByText('게임 보드')).toBeInTheDocument();
   });
 
   it('lets the current player pick 3 token colors and take them', async () => {
@@ -116,7 +97,6 @@ describe('GameBoard', () => {
 
     render(<GameBoard gameClient={gameClient} myPlayerId="p1" />);
 
-    expect(screen.queryByRole('button', { name: '구매 (L1-diamond-1)' })).not.toBeInTheDocument();
     expect(screen.getByText('상대방 차례입니다.')).toBeInTheDocument();
   });
 
@@ -142,26 +122,5 @@ describe('GameBoard', () => {
     render(<GameBoard gameClient={gameClient} myPlayerId="p1" />);
 
     expect(screen.getByText('게임 종료! 승자: 호스트')).toBeInTheDocument();
-  });
-
-  it('renders board cards as plain text when no cardArtworkUrl resolver is given', () => {
-    const state = makeState();
-    const gameClient = makeGameClient(state);
-
-    render(<GameBoard gameClient={gameClient} myPlayerId="p1" />);
-
-    expect(screen.queryByRole('img')).not.toBeInTheDocument();
-  });
-
-  it('renders an artwork image per board card when a cardArtworkUrl resolver is given', () => {
-    const state = makeState();
-    const gameClient = makeGameClient(state);
-    const cardArtworkUrl = vi.fn().mockReturnValue('https://example.com/pikachu.png');
-
-    render(<GameBoard gameClient={gameClient} myPlayerId="p1" cardArtworkUrl={cardArtworkUrl} />);
-
-    expect(cardArtworkUrl).toHaveBeenCalledWith(state.board[1][0]);
-    const image = screen.getByRole('img', { name: 'L1-diamond-1' });
-    expect(image).toHaveAttribute('src', 'https://example.com/pikachu.png');
   });
 });

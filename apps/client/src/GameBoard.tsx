@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { GameCard, GameState, RoomClient } from './roomClient';
-import { formatCost, getMyPendingDiscard, getMyPlayer, isMyTurn, parseDiscardAmounts } from './gameBoardLogic';
+import { getMyPendingDiscard, getMyPlayer, isMyTurn, parseDiscardAmounts } from './gameBoardLogic';
+import BoardScene from './three/BoardScene';
 
 interface GameBoardProps {
   gameClient: RoomClient;
@@ -8,7 +9,6 @@ interface GameBoardProps {
   cardArtworkUrl?: (card: GameCard) => string;
 }
 
-const LEVELS = [1, 2, 3] as const;
 const GEM_COLORS = ['diamond', 'sapphire', 'emerald', 'ruby', 'onyx'] as const;
 const DISCARD_COLORS: readonly string[] = [...GEM_COLORS, 'gold'];
 
@@ -82,14 +82,14 @@ function GameBoard({ gameClient, myPlayerId, cardArtworkUrl }: GameBoardProps) {
       <h2>게임 보드</h2>
 
       <section>
-        <h3>은행</h3>
-        <div className="token-bank">
-          {Object.entries(state.tokens).map(([color, amount]) => (
-            <span key={color} className={`token-chip token-chip--${color}`}>
-              {color}: {amount}
-            </span>
-          ))}
-        </div>
+        <h3>은행 & 카드 보드</h3>
+        <BoardScene
+          state={state}
+          myTurn={myTurn}
+          cardArtworkUrl={cardArtworkUrl}
+          onPurchase={handlePurchase}
+          onReserve={handleReserve}
+        />
       </section>
 
       <section>
@@ -102,38 +102,6 @@ function GameBoard({ gameClient, myPlayerId, cardArtworkUrl }: GameBoardProps) {
           ))}
         </div>
       </section>
-
-      {LEVELS.map((level) => (
-        <section key={level}>
-          <h3>레벨 {level} 카드</h3>
-          <div className="card-board">
-            {state.board[level].map((card, slotIndex) =>
-              card ? (
-                <div key={card.id} className={`card-slot card-slot--${card.bonus}`}>
-                  {cardArtworkUrl && <img src={cardArtworkUrl(card)} alt={card.id} />}
-                  <p>
-                    {card.id} ({card.points}점, {formatCost(card)})
-                  </p>
-                  {myTurn && (
-                    <>
-                      <button type="button" className="btn" onClick={() => handlePurchase(card.id)}>
-                        구매 ({card.id})
-                      </button>
-                      <button type="button" className="btn" onClick={() => handleReserve(card.id)}>
-                        예약 ({card.id})
-                      </button>
-                    </>
-                  )}
-                </div>
-              ) : (
-                <div key={`${level}-${slotIndex}-empty`} className="card-slot">
-                  (비어 있음)
-                </div>
-              ),
-            )}
-          </div>
-        </section>
-      ))}
 
       {myTurn ? (
         <section>

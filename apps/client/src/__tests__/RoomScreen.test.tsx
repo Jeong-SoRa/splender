@@ -4,6 +4,10 @@ import { describe, expect, it, vi } from 'vitest';
 import RoomScreen from '../RoomScreen';
 import type { Room, RoomClient } from '../roomClient';
 
+vi.mock('../three/BoardScene', () => ({
+  default: () => null,
+}));
+
 function makeRoomClient(overrides: Partial<RoomClient> = {}): RoomClient {
   return {
     createRoom: vi.fn(),
@@ -186,8 +190,6 @@ describe('RoomScreen', () => {
       />,
     );
 
-    await waitFor(() =>
-      expect(screen.getByRole('img', { name: 'L1-diamond-1' })).toBeInTheDocument(),
-    );
+    await waitFor(() => expect(screen.getByText('게임 보드')).toBeInTheDocument());
   });
 });

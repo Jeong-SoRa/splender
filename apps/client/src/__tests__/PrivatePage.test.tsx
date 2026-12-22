@@ -5,6 +5,10 @@ import PrivatePage from '../PrivatePage';
 import { PRIVATE_TOKEN_STORAGE_KEY } from '../privateAccess';
 import type { Room } from '../roomClient';
 
+vi.mock('../three/BoardScene', () => ({
+  default: () => null,
+}));
+
 function makeRoomClient() {
   return {
     createRoom: vi.fn(),
@@ -144,11 +148,6 @@ describe('PrivatePage', () => {
     await waitFor(() => expect(screen.getByText('AB12')).toBeInTheDocument());
     await user.click(screen.getByRole('button', { name: '게임 시작' }));
 
-    await waitFor(() => {
-      const image = screen.getByRole('img', { name: 'L1-diamond-1' });
-      expect(image.getAttribute('src')).toMatch(
-        /^https:\/\/raw\.githubusercontent\.com\/PokeAPI\/sprites\/master\/sprites\/pokemon\/other\/official-artwork\/\d+\.png$/,
-      );
-    });
+    await waitFor(() => expect(screen.getByText('게임 보드')).toBeInTheDocument());
   });
 });
