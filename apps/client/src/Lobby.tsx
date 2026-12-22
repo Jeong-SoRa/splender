@@ -48,7 +48,7 @@ function Lobby({ roomClient, onRoomReady }: LobbyProps) {
   }
 
   return (
-    <div className="panel">
+    <div className="panel panel--card">
       <div className="input-field">
         <label htmlFor="player-name">내 이름</label>
         <input id="player-name" value={name} onChange={(e) => setName(e.target.value)} />
