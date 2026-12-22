@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { GameCard, GameState, RoomClient } from './roomClient';
+import { formatCost, getMyPendingDiscard, getMyPlayer, isMyTurn, parseDiscardAmounts } from './gameBoardLogic';
 
 interface GameBoardProps {
   gameClient: RoomClient;
@@ -10,12 +11,6 @@ interface GameBoardProps {
 const LEVELS = [1, 2, 3] as const;
 const GEM_COLORS = ['diamond', 'sapphire', 'emerald', 'ruby', 'onyx'] as const;
 const DISCARD_COLORS: readonly string[] = [...GEM_COLORS, 'gold'];
-
-function formatCost(card: GameCard): string {
-  return Object.entries(card.cost)
-    .map(([color, amount]) => `${color} ${amount}`)
-    .join(', ');
-}
 
 function GameBoard({ gameClient, myPlayerId, cardArtworkUrl }: GameBoardProps) {
   const [state, setState] = useState<GameState | null>(null);
@@ -34,10 +29,9 @@ function GameBoard({ gameClient, myPlayerId, cardArtworkUrl }: GameBoardProps) {
     return <p>게임 종료! 승자: {winner?.name}</p>;
   }
 
-  const myTurn = state.players[state.currentPlayerIndex]?.id === myPlayerId;
-  const myPendingDiscard =
-    state.pendingDiscard && state.pendingDiscard.playerId === myPlayerId ? state.pendingDiscard : null;
-  const myPlayer = state.players.find((p) => p.id === myPlayerId);
+  const myTurn = isMyTurn(state, myPlayerId);
+  const myPendingDiscard = getMyPendingDiscard(state, myPlayerId);
+  const myPlayer = getMyPlayer(state, myPlayerId);
 
   function toggleColor(color: string): void {
     setSelectedColors((prev) =>
@@ -75,15 +69,8 @@ function GameBoard({ gameClient, myPlayerId, cardArtworkUrl }: GameBoardProps) {
 
   async function handleDiscard(): Promise<void> {
     setError(null);
-    const discard: Record<string, number> = {};
-    for (const [color, amount] of Object.entries(discardAmounts)) {
-      const parsed = Number(amount);
-      if (parsed > 0) {
-        discard[color] = parsed;
-      }
-    }
     try {
-      await gameClient.discardTokens(discard);
+      await gameClient.discardTokens(parseDiscardAmounts(discardAmounts));
       setDiscardAmounts({});
     } catch {
       setError('반납 개수가 올바르지 않습니다.');
