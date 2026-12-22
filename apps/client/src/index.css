@@ -74,7 +74,7 @@ body {
 }
 
 .app-shell .panel--card {
-  position: relative;
+  max-width: 420px;
   border-width: 3px;
   border-radius: 22px;
   box-shadow:
@@ -83,15 +83,6 @@ body {
     0 28px 56px rgba(0, 0, 0, 0.55),
     0 0 0 6px var(--royal-deep),
     0 0 0 8px var(--gold);
-}
-
-.app-shell .panel--card::before {
-  content: '';
-  position: absolute;
-  inset: 10px;
-  border: 1px solid rgba(240, 207, 109, 0.5);
-  border-radius: 14px;
-  pointer-events: none;
 }
 
 .app-shell .panel-header {
