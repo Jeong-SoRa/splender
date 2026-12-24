@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { GameCard, GamePlayerState, GameState, RoomClient } from './roomClient';
+import { avatarUrl } from './characterAssets';
 import { bonusCounts, getMyPendingDiscard, isMyTurn, parseDiscardAmounts, playerScore } from './gameBoardLogic';
 import { diffGameStates, type LogEntry } from './gameLog';
+import { gemIconUrl } from './gemAssets';
 import BoardScene from './three/BoardScene';
 
 interface GameBoardProps {
@@ -133,13 +135,12 @@ function GameBoard({ gameClient, myPlayerId, cardArtworkUrl, onExit }: GameBoard
 
       <div className="turn-timeline">
         {state.players.map((player, index) => (
-          <span
+          <img
             key={player.id}
             className={index === state.currentPlayerIndex ? 'turn-avatar turn-avatar--active' : 'turn-avatar'}
-            aria-hidden="true"
-          >
-            {player.name.charAt(0)}
-          </span>
+            src={avatarUrl(index)}
+            alt=""
+          />
         ))}
       </div>
       <p className="turn-banner">
@@ -156,15 +157,14 @@ function GameBoard({ gameClient, myPlayerId, cardArtworkUrl, onExit }: GameBoard
               }
             >
               <div className="player-card-head">
-                <span className="avatar" aria-hidden="true">
-                  {player.name.charAt(0)}
-                </span>
+                <img className="avatar" src={avatarUrl(index)} alt="" />
                 <span className="player-card-name">{player.name}</span>
                 <span className="player-card-score">{playerScore(player)}</span>
               </div>
               <div className="player-card-row">
                 {heldTokenPills(player).map(({ color, amount }) => (
-                  <span key={color} className={`gem-pill gem-pill--${color}`}>
+                  <span key={color} className="gem-pill">
+                    <img className="gem-pill-icon" src={gemIconUrl(color)} alt="" />
                     {amount}
                   </span>
                 ))}
@@ -172,7 +172,8 @@ function GameBoard({ gameClient, myPlayerId, cardArtworkUrl, onExit }: GameBoard
               {Object.entries(bonusCounts(player)).length > 0 && (
                 <div className="player-card-row player-card-row--bonus">
                   {Object.entries(bonusCounts(player)).map(([color, count]) => (
-                    <span key={color} className={`gem-pill gem-pill--${color} gem-pill--bonus`}>
+                    <span key={color} className="gem-pill gem-pill--bonus">
+                      <img className="gem-pill-icon" src={gemIconUrl(color)} alt="" />
                       {count}
                     </span>
                   ))}
@@ -257,7 +258,7 @@ function GameBoard({ gameClient, myPlayerId, cardArtworkUrl, onExit }: GameBoard
           <ul className="gem-remaining-list">
             {REMAINING_GEM_COLORS.map((color) => (
               <li key={color} className="gem-remaining-item">
-                <span className={`gem-pill gem-pill--${color}`} aria-hidden="true" />
+                <span className={`gem-chip gem-chip--${color}`} aria-hidden="true" />
                 <span>{state.tokens[color] ?? 0}</span>
               </li>
             ))}

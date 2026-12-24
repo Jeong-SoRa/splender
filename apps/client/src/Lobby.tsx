@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { lobbyMascotUrl } from './characterAssets';
 import { DIFFICULTY_LABELS } from './difficultyLabels';
 import { getStoredPlayerName, setStoredPlayerName } from './playerName';
 import type { Difficulty, Room, RoomClient } from './roomClient';
@@ -61,9 +62,7 @@ function Lobby({ roomClient, onRoomReady }: LobbyProps) {
     <div className="lobby-layout">
       <div className="lobby-entry panel panel--card">
         <div className="lobby-character">
-          <div className="lobby-character-placeholder" aria-hidden="true">
-            캐릭터 일러스트
-          </div>
+          <img className="lobby-character-img" src={lobbyMascotUrl()} alt="" />
           <p className="lobby-speech-bubble">보석을 모아 더 높은 지위를 얻어보세요!</p>
         </div>
 

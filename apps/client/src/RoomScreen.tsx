@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { avatarUrl } from './characterAssets';
 import { DIFFICULTY_LABELS } from './difficultyLabels';
 import GameBoard from './GameBoard';
 import type { GameCard, Room, RoomClient } from './roomClient';
@@ -54,7 +55,7 @@ function RoomScreen({ roomClient, room, myPlayerId, cardArtworkUrl, onExit }: Ro
         <p className="room-code">{room.code}</p>
         <p className="room-subtitle">모든 플레이어가 준비되면, 방장이 게임을 시작할 수 있어요!</p>
         <ul className="roster-list">
-          {room.players.map((player) => {
+          {room.players.map((player, index) => {
             const isHost = player.id === room.hostId;
             const badgeClass = player.isNpc
               ? 'badge badge--npc'
@@ -73,9 +74,7 @@ function RoomScreen({ roomClient, room, myPlayerId, cardArtworkUrl, onExit }: Ro
             return (
               <li key={player.id}>
                 <span className="avatar-wrap">
-                  <span className="avatar" aria-hidden="true">
-                    {player.name.charAt(0)}
-                  </span>
+                  <img className="avatar" src={avatarUrl(index)} alt="" />
                   {isHost && (
                     <span className="avatar-crown" aria-hidden="true">
                       <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">

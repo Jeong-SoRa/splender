@@ -40,8 +40,8 @@ body {
   min-height: 100vh;
   padding: 2.5rem 1rem;
   background:
-    radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.35), transparent 55%),
-    linear-gradient(180deg, var(--color-bg) 0%, var(--color-bg-deep) 100%);
+    linear-gradient(180deg, rgba(245, 232, 213, 0.55) 0%, rgba(236, 215, 176, 0.68) 100%),
+    url('/assets/backgrounds/town.jpg') center top / cover no-repeat;
   font-family: 'Segoe UI', system-ui, sans-serif;
   color: var(--color-text);
 }
@@ -120,19 +120,12 @@ body {
   margin-bottom: 1.25rem;
 }
 
-.app-shell .lobby-character-placeholder {
-  width: 140px;
-  height: 140px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 0.5rem;
-  font-size: 0.8rem;
-  color: var(--color-text-muted);
-  background: var(--color-panel-alt);
-  border: 2px dashed var(--color-gold);
-  border-radius: 16px;
+.app-shell .lobby-character-img {
+  display: block;
+  width: 160px;
+  height: auto;
+  margin: 0 auto;
+  filter: drop-shadow(0 8px 10px rgba(139, 98, 69, 0.3));
 }
 
 .app-shell .lobby-speech-bubble {
@@ -422,7 +415,7 @@ body {
   box-shadow: 0 2px 6px rgba(139, 98, 69, 0.12);
 }
 
-.app-shell .roster-list .avatar {
+.app-shell .avatar {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -433,6 +426,8 @@ body {
   background: linear-gradient(180deg, var(--color-gold-light), var(--color-gold));
   color: var(--color-wood-dark);
   font-weight: bold;
+  object-fit: cover;
+  border: 1px solid var(--color-gold);
 }
 
 .app-shell .roster-list .player-name {
@@ -618,7 +613,7 @@ body {
   border: 2px solid var(--color-gold);
   border-radius: 14px;
   overflow: hidden;
-  background: var(--color-wood);
+  background: var(--color-wood) url('/assets/backgrounds/game-table.jpg') center / cover no-repeat;
 }
 
 .app-shell .game-screen .panel-header {
@@ -649,6 +644,7 @@ body {
   border: 2px solid var(--color-gold);
   color: var(--color-text);
   font-weight: bold;
+  object-fit: cover;
 }
 
 .app-shell .turn-avatar--active {
@@ -729,38 +725,58 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 1.4rem;
-  height: 1.4rem;
-  padding: 0 0.3rem;
+  gap: 0.2rem;
+  min-width: 1.6rem;
+  height: 1.5rem;
+  padding: 0 0.4rem;
   border-radius: 999px;
   font-size: 0.75rem;
   font-weight: bold;
-  color: white;
-  border: 1px solid rgba(0, 0, 0, 0.15);
+  color: var(--color-text);
+  background: var(--color-panel);
+  border: 1px solid var(--color-gold);
 }
 
-.app-shell .gem-pill--diamond {
-  background: var(--gem-diamond);
-  color: var(--color-text);
-}
-.app-shell .gem-pill--sapphire {
-  background: var(--gem-sapphire);
-}
-.app-shell .gem-pill--emerald {
-  background: var(--gem-emerald);
-}
-.app-shell .gem-pill--ruby {
-  background: var(--gem-ruby);
-}
-.app-shell .gem-pill--onyx {
-  background: var(--gem-onyx);
-}
-.app-shell .gem-pill--gold {
-  background: var(--gem-gold);
+.app-shell .gem-pill-icon {
+  width: 0.9rem;
+  height: 0.9rem;
+  object-fit: contain;
+  flex-shrink: 0;
 }
 
 .app-shell .gem-pill--bonus {
-  opacity: 0.85;
+  opacity: 0.9;
+}
+
+.app-shell .gem-chip {
+  display: inline-block;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background-color: var(--color-panel);
+  background-size: cover;
+  background-position: center;
+  border: 1px solid var(--color-gold);
+}
+
+.app-shell .gem-chip--diamond {
+  background-image: url('/assets/gems/card-diamond.png');
+}
+.app-shell .gem-chip--sapphire {
+  background-image: url('/assets/gems/card-sapphire.png');
+}
+.app-shell .gem-chip--emerald {
+  background-image: url('/assets/gems/card-emerald.png');
+}
+.app-shell .gem-chip--ruby {
+  background-image: url('/assets/gems/card-ruby.png');
+}
+.app-shell .gem-chip--onyx {
+  background-image: url('/assets/gems/card-onyx.png');
+}
+.app-shell .gem-chip--gold {
+  background-image: url('/assets/gems/card-gold.png');
 }
 
 .app-shell .gem-remaining-rail h3 {
@@ -883,9 +899,8 @@ body {
     max-width: none;
   }
 
-  .app-shell .lobby-character-placeholder {
-    width: 110px;
-    height: 110px;
+  .app-shell .lobby-character-img {
+    width: 120px;
   }
 
   .app-shell .modal-overlay {
