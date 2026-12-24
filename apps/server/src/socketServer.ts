@@ -15,6 +15,8 @@ import {
   ReservationLimitError,
 } from './game/errors';
 import type { GameManager } from './game/manager';
+import { decideAction, decideDiscard } from './npc/ai';
+import { DIFFICULTIES, type Difficulty } from './npc/difficulty';
 import type { ReconnectRegistry } from './reconnect';
 import {
   NotEnoughPlayersError,
@@ -25,8 +27,17 @@ import {
   type RoomManager,
 } from './rooms';
 
+const MAX_NPCS = 3;
+const DEFAULT_NPC_THINK_DELAY_MS = 600;
+
 interface CreateRoomPayload {
   hostName: string;
+}
+
+interface CreateSinglePlayerRoomPayload {
+  hostName: string;
+  npcCount: number;
+  difficulty: Difficulty;
 }
 
 interface JoinRoomPayload {
@@ -99,14 +110,78 @@ function toErrorCode(error: unknown): string {
   throw error;
 }
 
+export interface RoomHandlerOptions {
+  readonly npcThinkDelayMs?: number;
+}
+
 export function attachRoomHandlers(
   io: Server | Namespace,
   roomManager: RoomManager,
   gameManager: GameManager,
   reconnectRegistry: ReconnectRegistry,
+  options: RoomHandlerOptions = {},
 ): void {
+  const npcThinkDelayMs = options.npcThinkDelayMs ?? DEFAULT_NPC_THINK_DELAY_MS;
+
   function broadcastRoomList(): void {
     io.emit('room:listUpdate', roomManager.listRooms());
+  }
+
+  function applyNpcAction(code: string, playerId: string, difficulty: Difficulty): void {
+    const state = gameManager.getState(code);
+    if (state.pendingDiscard && state.pendingDiscard.playerId === playerId) {
+      gameManager.discardTokens(code, playerId, decideDiscard(state, playerId));
+      return;
+    }
+
+    const action = decideAction(state, playerId, difficulty);
+    switch (action.type) {
+      case 'purchase':
+        gameManager.purchaseCard(code, playerId, action.cardId);
+        break;
+      case 'takeTokens':
+        gameManager.takeTokens(code, playerId, action.colors);
+        break;
+      case 'reserveBoard':
+        gameManager.reserveBoardCard(code, playerId, action.cardId);
+        break;
+      case 'reserveDeck':
+        gameManager.reserveFromDeck(code, playerId, action.level);
+        break;
+    }
+  }
+
+  function maybeRunNpcTurn(code: string): void {
+    if (!gameManager.hasGame(code)) {
+      return;
+    }
+    const state = gameManager.getState(code);
+    if (state.status !== 'in_progress') {
+      return;
+    }
+
+    const activePlayerId = state.pendingDiscard
+      ? state.pendingDiscard.playerId
+      : state.players[state.currentPlayerIndex].id;
+    const room = roomManager.getRoom(code);
+    const npc = room.players.find((p) => p.id === activePlayerId);
+    if (!npc?.isNpc || !npc.difficulty) {
+      return;
+    }
+
+    setTimeout(() => {
+      if (!gameManager.hasGame(code) || gameManager.getState(code).status !== 'in_progress') {
+        return;
+      }
+      try {
+        applyNpcAction(code, activePlayerId, npc.difficulty as Difficulty);
+      } catch (error) {
+        console.error(`[npc] turn failed for room ${code}, player ${activePlayerId}`, error);
+        return;
+      }
+      io.to(code).emit('game:state', gameManager.getState(code));
+      maybeRunNpcTurn(code);
+    }, npcThinkDelayMs);
   }
 
   io.on('connection', (socket) => {
@@ -121,6 +196,35 @@ export function attachRoomHandlers(
       io.to(room.code).emit('room:update', room);
       broadcastRoomList();
     });
+
+    socket.on(
+      'room:createSinglePlayer',
+      (payload: CreateSinglePlayerRoomPayload, ack: (room: unknown) => void) => {
+        const npcCount = Math.min(MAX_NPCS, Math.max(1, Math.trunc(payload.npcCount)));
+        const difficulty: Difficulty = DIFFICULTIES.includes(payload.difficulty)
+          ? payload.difficulty
+          : 'medium';
+
+        const created = roomManager.createRoom(payload.hostName);
+        const hostId = created.players[0].id;
+        for (let i = 0; i < npcCount; i += 1) {
+          roomManager.addNpc(created.code, `NPC ${i + 1}`, difficulty);
+        }
+
+        const room = roomManager.startGame(created.code);
+        const gameState = gameManager.startGame(room.code, room.players);
+
+        socket.data.playerId = hostId;
+        socket.data.roomCode = room.code;
+        void socket.join(room.code);
+        const reconnectToken = reconnectRegistry.issueToken(room.code, hostId);
+        ack({ ...room, playerId: hostId, reconnectToken });
+        io.to(room.code).emit('room:update', room);
+        io.to(room.code).emit('game:state', gameState);
+        broadcastRoomList();
+        maybeRunNpcTurn(room.code);
+      },
+    );
 
     socket.on('room:join', (payload: JoinRoomPayload, ack: (result: unknown) => void) => {
       try {
@@ -167,6 +271,7 @@ export function attachRoomHandlers(
         io.to(room.code).emit('room:update', room);
         io.to(room.code).emit('game:state', gameState);
         broadcastRoomList();
+        maybeRunNpcTurn(room.code);
       } catch (error) {
         ack({ error: toErrorCode(error) });
       }
@@ -214,6 +319,7 @@ export function attachRoomHandlers(
         run(identity);
         ack({ ok: true });
         io.to(identity.roomCode).emit('game:state', gameManager.getState(identity.roomCode));
+        maybeRunNpcTurn(identity.roomCode);
       } catch (error) {
         ack({ error: toErrorCode(error) });
       }

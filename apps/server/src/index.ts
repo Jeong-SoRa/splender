@@ -18,18 +18,20 @@ export interface App {
 
 export interface CreateAppOptions {
   readonly privatePassword?: string;
+  readonly npcThinkDelayMs?: number;
 }
 
 export function createApp(options: CreateAppOptions = {}): App {
   const privatePassword = options.privatePassword ?? process.env.PRIVATE_PAGE_PASSWORD;
   const privateAccess = privatePassword ? createPrivateAccessService(privatePassword) : null;
+  const npcThinkDelayMs = options.npcThinkDelayMs;
 
   const httpServer = createHttpServer(createHttpRequestHandler(privateAccess));
   const io = new SocketIOServer(httpServer, { cors: { origin: '*' } });
 
   const roomManager = new RoomManager();
   const gameManager = new GameManager();
-  attachRoomHandlers(io, roomManager, gameManager, createReconnectRegistry());
+  attachRoomHandlers(io, roomManager, gameManager, createReconnectRegistry(), { npcThinkDelayMs });
 
   const privateRoomManager = new RoomManager();
   const privateGameManager = new GameManager();
@@ -47,6 +49,7 @@ export function createApp(options: CreateAppOptions = {}): App {
     privateRoomManager,
     privateGameManager,
     createReconnectRegistry(),
+    { npcThinkDelayMs },
   );
 
   return { httpServer, io, roomManager, privateRoomManager, gameManager, privateGameManager };

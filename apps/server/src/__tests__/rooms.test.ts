@@ -131,6 +131,49 @@ describe('RoomManager', () => {
     expect(rooms.map((r) => r.code).sort()).toEqual([first.code, second.code].sort());
   });
 
+  it('addNpc adds a ready NPC player with the chosen difficulty', () => {
+    const manager = new RoomManager();
+    const created = manager.createRoom('호스트');
+
+    const withNpc = manager.addNpc(created.code, 'NPC 1', 'hard');
+
+    expect(withNpc.players).toHaveLength(2);
+    expect(withNpc.players[1]).toMatchObject({ name: 'NPC 1', ready: true, isNpc: true, difficulty: 'hard' });
+  });
+
+  it('lets a singleplayer room start immediately since the NPC is already ready', () => {
+    const manager = new RoomManager();
+    const created = manager.createRoom('호스트');
+    manager.addNpc(created.code, 'NPC 1', 'easy');
+
+    expect(() => manager.startGame(created.code)).not.toThrow();
+  });
+
+  it('rejects a 5th NPC once the room already holds 4 players', () => {
+    const manager = new RoomManager();
+    const created = manager.createRoom('호스트');
+    manager.addNpc(created.code, 'NPC 1', 'easy');
+    manager.addNpc(created.code, 'NPC 2', 'easy');
+    manager.addNpc(created.code, 'NPC 3', 'easy');
+
+    expect(() => manager.addNpc(created.code, 'NPC 4', 'easy')).toThrow(RoomFullError);
+  });
+
+  it('addNpc throws when the room code does not exist', () => {
+    const manager = new RoomManager();
+
+    expect(() => manager.addNpc('ZZZZ', 'NPC 1', 'easy')).toThrow(RoomNotFoundError);
+  });
+
+  it('human players are never marked as NPCs', () => {
+    const manager = new RoomManager();
+    const created = manager.createRoom('호스트');
+    const joined = manager.joinRoom(created.code, '참가자');
+
+    expect(joined.players[0].isNpc).toBe(false);
+    expect(joined.players[1].isNpc).toBe(false);
+  });
+
   it('listRooms on one manager instance never sees rooms from another instance', () => {
     const managerA = new RoomManager();
     const managerB = new RoomManager();

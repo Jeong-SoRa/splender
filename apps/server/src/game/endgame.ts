@@ -31,6 +31,12 @@ function finishGame(state: GameState): void {
   state.winnerId = determineWinner(state);
 }
 
+export function isSupplyExhausted(state: GameState): boolean {
+  const boardEmpty = ([1, 2, 3] as const).every((level) => state.board[level].every((card) => card === null));
+  const decksEmpty = ([1, 2, 3] as const).every((level) => state.decks[level].length === 0);
+  return boardEmpty && decksEmpty;
+}
+
 export function evaluateEndOfTurn(state: GameState, playerId: string): void {
   if (state.status !== 'in_progress') {
     return;
@@ -42,6 +48,13 @@ export function evaluateEndOfTurn(state: GameState, playerId: string): void {
   }
 
   if (state.finalRoundTriggeredBy !== null && getCurrentPlayer(state).id === state.finalRoundTriggeredBy) {
+    finishGame(state);
+    return;
+  }
+
+  // No development cards left anywhere (board or decks): nobody can take any further
+  // purchase/reserve action, so the game must end now rather than deadlock.
+  if (isSupplyExhausted(state)) {
     finishGame(state);
   }
 }

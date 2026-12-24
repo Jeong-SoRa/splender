@@ -1,4 +1,5 @@
 import { Canvas } from '@react-three/fiber';
+import { Html } from '@react-three/drei';
 import type { GameCard, GameState } from '../roomClient';
 import CardMesh from './CardMesh';
 import TokenMesh from './TokenMesh';
@@ -20,6 +21,14 @@ function BoardScene({ state, myTurn, cardArtworkUrl, onPurchase, onReserve }: Bo
       <Canvas camera={{ position: [0, 11, 13], fov: 50 }}>
         <ambientLight intensity={0.6} />
         <directionalLight position={[3, 8, 4]} intensity={1} color="#e9c874" />
+        {/*
+          Workaround: the first <Html> mounted inside a Canvas can render with
+          empty content (its nested React root's first commit is dropped) —
+          reproducible even in production builds, unrelated to StrictMode.
+          This invisible sacrificial Html absorbs that glitch so the real
+          token/card overlays below always render their content correctly.
+        */}
+        <Html style={{ display: 'none' }} />
         {TOKEN_ORDER.filter((color) => color in state.tokens).map((color, index) => (
           <TokenMesh
             key={color}

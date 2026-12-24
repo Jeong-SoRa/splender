@@ -33,3 +33,17 @@ export function parseDiscardAmounts(discardAmounts: Record<string, string>): Rec
   }
   return discard;
 }
+
+export function playerScore(player: GamePlayerState): number {
+  const cardPoints = player.purchased.reduce((sum, card) => sum + card.points, 0);
+  const noblePoints = player.nobles.reduce((sum, noble) => sum + noble.points, 0);
+  return cardPoints + noblePoints;
+}
+
+export function bonusCounts(player: GamePlayerState): Record<string, number> {
+  const counts: Record<string, number> = {};
+  player.purchased.forEach((card) => {
+    counts[card.bonus] = (counts[card.bonus] ?? 0) + 1;
+  });
+  return counts;
+}

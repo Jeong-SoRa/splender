@@ -11,6 +11,7 @@ function makeRoomClient(overrides: Partial<RoomClient> = {}): RoomClient {
     joinRoom: vi.fn(),
     rejoinRoom: vi.fn().mockResolvedValue(null),
     leaveRoom: vi.fn(),
+    createSinglePlayerRoom: vi.fn(),
     startGame: vi.fn(),
     setReady: vi.fn(),
     onRoomUpdate: vi.fn().mockReturnValue(() => undefined),
@@ -60,6 +61,32 @@ describe('Lobby', () => {
     render(<Lobby roomClient={makeRoomClient()} onRoomReady={vi.fn()} />);
 
     expect(screen.queryByText('또는')).not.toBeInTheDocument();
+  });
+
+  it('starts a singleplayer game against the chosen NPC count and difficulty', async () => {
+    const user = userEvent.setup();
+    const onRoomReady = vi.fn();
+    const singlePlayerRoom: Room = {
+      code: 'SOLO',
+      hostId: 'p1',
+      players: [
+        { id: 'p1', name: '호스트', ready: false },
+        { id: 'npc1', name: 'NPC 1', ready: true, isNpc: true, difficulty: 'hard' },
+      ],
+      started: true,
+    };
+    const roomClient = makeRoomClient({
+      createSinglePlayerRoom: vi.fn().mockResolvedValue(singlePlayerRoom),
+    });
+
+    render(<Lobby roomClient={roomClient} onRoomReady={onRoomReady} />);
+    await user.type(screen.getByLabelText('내 이름'), '호스트');
+    await user.selectOptions(screen.getByLabelText('NPC 수'), '1명');
+    await user.click(screen.getByRole('radio', { name: '어려움' }));
+    await user.click(screen.getByRole('button', { name: 'AI와 대전 시작' }));
+
+    expect(roomClient.createSinglePlayerRoom).toHaveBeenCalledWith('호스트', 1, 'hard');
+    await waitFor(() => expect(onRoomReady).toHaveBeenCalledWith(singlePlayerRoom, 'p1'));
   });
 
   it('creates a room with the typed name, saves it, and hands off the result', async () => {

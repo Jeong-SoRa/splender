@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  bonusCounts,
   formatCost,
   getMyPendingDiscard,
   getMyPlayer,
   isMyTurn,
   parseDiscardAmounts,
+  playerScore,
 } from '../gameBoardLogic';
 import type { GameState } from '../roomClient';
 
@@ -63,5 +65,38 @@ describe('gameBoardLogic', () => {
   it('parseDiscardAmounts keeps only positive numeric amounts', () => {
     const result = parseDiscardAmounts({ ruby: '1', diamond: '0', sapphire: '', onyx: 'abc', gold: '3' });
     expect(result).toEqual({ ruby: 1, gold: 3 });
+  });
+
+  it('playerScore sums purchased card points and noble points', () => {
+    const player = {
+      id: 'p1',
+      name: '호스트',
+      tokens: emptyTokens(),
+      reserved: [],
+      purchased: [
+        { id: 'c1', level: 1 as const, bonus: 'diamond', points: 2, cost: {} },
+        { id: 'c2', level: 2 as const, bonus: 'ruby', points: 3, cost: {} },
+      ],
+      nobles: [{ id: 'noble-1', points: 3, requirement: {} }],
+    };
+
+    expect(playerScore(player)).toBe(8);
+  });
+
+  it('bonusCounts tallies purchased cards by bonus color', () => {
+    const player = {
+      id: 'p1',
+      name: '호스트',
+      tokens: emptyTokens(),
+      reserved: [],
+      purchased: [
+        { id: 'c1', level: 1 as const, bonus: 'diamond', points: 0, cost: {} },
+        { id: 'c2', level: 1 as const, bonus: 'diamond', points: 0, cost: {} },
+        { id: 'c3', level: 1 as const, bonus: 'ruby', points: 0, cost: {} },
+      ],
+      nobles: [],
+    };
+
+    expect(bonusCounts(player)).toEqual({ diamond: 2, ruby: 1 });
   });
 });

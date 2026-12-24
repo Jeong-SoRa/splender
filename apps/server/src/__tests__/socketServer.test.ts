@@ -17,7 +17,9 @@ describe('room socket handlers', () => {
   beforeEach(async () => {
     httpServer = createServer();
     io = new Server(httpServer);
-    attachRoomHandlers(io, new RoomManager(), new GameManager(), createReconnectRegistry());
+    attachRoomHandlers(io, new RoomManager(), new GameManager(), createReconnectRegistry(), {
+      npcThinkDelayMs: 0,
+    });
 
     await new Promise<void>((resolve) => httpServer.listen(0, resolve));
     const { port } = httpServer.address() as AddressInfo;
@@ -398,5 +400,83 @@ describe('room socket handlers', () => {
     );
 
     expect(result.error).toBe('INVALID_RECONNECT_TOKEN');
+  });
+
+  it('room:createSinglePlayer immediately starts a game with the host and the requested NPCs', async () => {
+    const host = connect();
+
+    const room = await new Promise<{
+      started: boolean;
+      players: Array<{ name: string; isNpc: boolean; difficulty?: string; ready: boolean }>;
+    }>((resolve) =>
+      host.emit(
+        'room:createSinglePlayer',
+        { hostName: '호스트', npcCount: 2, difficulty: 'hard' },
+        resolve,
+      ),
+    );
+
+    expect(room.started).toBe(true);
+    expect(room.players).toHaveLength(3);
+    expect(room.players[0]).toMatchObject({ name: '호스트', isNpc: false });
+    expect(room.players[1]).toMatchObject({ isNpc: true, difficulty: 'hard', ready: true });
+    expect(room.players[2]).toMatchObject({ isNpc: true, difficulty: 'hard', ready: true });
+  });
+
+  it('broadcasts the initial game:state as soon as a singleplayer room is created', async () => {
+    const host = connect();
+
+    const statePromise = new Promise<{ players: unknown[] }>((resolve) =>
+      host.on('game:state', resolve),
+    );
+    host.emit(
+      'room:createSinglePlayer',
+      { hostName: '호스트', npcCount: 1, difficulty: 'easy' },
+      () => undefined,
+    );
+
+    const state = await statePromise;
+    expect(state.players).toHaveLength(2);
+  });
+
+  it("automatically plays the NPC's turn once the human player acts", async () => {
+    const host = connect();
+    // Register before triggering anything: broadcasts for the socket's own room
+    // can arrive before its own ack callback fires, so a listener added after
+    // awaiting an ack can miss events racing ahead of it.
+    type GameStateShape = { currentPlayerIndex: number; players: Array<{ tokens: Record<string, number> }> };
+    const gameStates: GameStateShape[] = [];
+    const thirdState = new Promise<GameStateShape>((resolve) => {
+      host.on('game:state', (state: GameStateShape) => {
+        gameStates.push(state);
+        if (gameStates.length === 3) {
+          resolve(state);
+        }
+      });
+    });
+
+    await new Promise((resolve) =>
+      host.emit(
+        'room:createSinglePlayer',
+        { hostName: '호스트', npcCount: 1, difficulty: 'medium' },
+        resolve,
+      ),
+    );
+    await new Promise((resolve) =>
+      host.emit('game:takeTokens', { colors: ['diamond', 'sapphire', 'emerald'] }, resolve),
+    );
+
+    // game:state #1 = initial state from room creation, #2 = after the human's
+    // move, #3 = after the NPC automatically takes its own turn.
+    const state = await thirdState;
+    expect(state.currentPlayerIndex).toBe(0);
+    expect(state.players[1].tokens).not.toEqual({
+      diamond: 0,
+      sapphire: 0,
+      emerald: 0,
+      ruby: 0,
+      onyx: 0,
+      gold: 0,
+    });
   });
 });

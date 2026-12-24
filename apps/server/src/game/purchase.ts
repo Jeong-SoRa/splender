@@ -40,7 +40,7 @@ function findCardLocation(state: GameState, player: PlayerGameState, cardId: str
   return null;
 }
 
-function computePayment(player: PlayerGameState, card: DevelopmentCard): Partial<TokenBank> | null {
+export function computePayment(player: PlayerGameState, card: DevelopmentCard): Partial<TokenBank> | null {
   const payment: Partial<TokenBank> = {};
   let goldNeeded = 0;
 

@@ -32,6 +32,7 @@ export class GameManager {
   takeTokens(code: string, playerId: string, colors: readonly GemColor[]): GameState {
     const state = this.getStateOrThrow(code);
     applyTakeTokens(state, playerId, colors);
+    evaluateEndOfTurn(state, playerId);
     return state;
   }
 
@@ -42,6 +43,7 @@ export class GameManager {
   ): GameState {
     const state = this.getStateOrThrow(code);
     applyDiscardTokens(state, playerId, discard);
+    evaluateEndOfTurn(state, playerId);
     return state;
   }
 
@@ -56,12 +58,14 @@ export class GameManager {
   reserveBoardCard(code: string, playerId: string, cardId: string): GameState {
     const state = this.getStateOrThrow(code);
     applyReserveBoardCard(state, playerId, cardId);
+    evaluateEndOfTurn(state, playerId);
     return state;
   }
 
   reserveFromDeck(code: string, playerId: string, level: 1 | 2 | 3): GameState {
     const state = this.getStateOrThrow(code);
     applyReserveFromDeck(state, playerId, level);
+    evaluateEndOfTurn(state, playerId);
     return state;
   }
 

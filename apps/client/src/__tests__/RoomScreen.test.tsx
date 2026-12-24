@@ -19,6 +19,7 @@ function makeRoomClient(overrides: Partial<RoomClient> = {}): RoomClient {
     joinRoom: vi.fn(),
     rejoinRoom: vi.fn().mockResolvedValue(null),
     leaveRoom: vi.fn(),
+    createSinglePlayerRoom: vi.fn(),
     startGame: vi.fn(),
     setReady: vi.fn(),
     onRoomUpdate: vi.fn().mockReturnValue(() => undefined),
@@ -81,6 +82,20 @@ describe('RoomScreen', () => {
     );
 
     expect(screen.queryByRole('button', { name: '뒤로가기' })).not.toBeInTheDocument();
+  });
+
+  it('labels an NPC player with its difficulty instead of a ready toggle', () => {
+    const room = makeRoom({
+      players: [
+        { id: 'p1', name: '호스트', ready: false },
+        { id: 'npc1', name: 'NPC 1', ready: true, isNpc: true, difficulty: 'easy' },
+      ],
+    });
+
+    render(<RoomScreen roomClient={makeRoomClient()} room={room} myPlayerId="p1" onExit={vi.fn()} />);
+
+    expect(screen.getByText('(NPC·쉬움)')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '준비 완료' })).not.toBeInTheDocument();
   });
 
   it('calls startGame with the room code when the start button is clicked', async () => {

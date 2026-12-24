@@ -10,6 +10,7 @@ function makeRoomClient(overrides: Partial<RoomClient> = {}): RoomClient {
     joinRoom: vi.fn(),
     rejoinRoom: vi.fn().mockResolvedValue(null),
     leaveRoom: vi.fn(),
+    createSinglePlayerRoom: vi.fn(),
     startGame: vi.fn(),
     setReady: vi.fn(),
     onRoomUpdate: vi.fn().mockReturnValue(() => undefined),
@@ -136,6 +137,7 @@ describe('GameFlow', () => {
         return () => undefined;
       }),
       leaveRoom: vi.fn(),
+    createSinglePlayerRoom: vi.fn(),
     });
 
     render(<GameFlow roomClient={roomClient} />);

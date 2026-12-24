@@ -1,9 +1,13 @@
 import { io, type Socket } from 'socket.io-client';
 
+export type Difficulty = 'easy' | 'medium' | 'hard';
+
 export interface Player {
   readonly id: string;
   readonly name: string;
   readonly ready: boolean;
+  readonly isNpc?: boolean;
+  readonly difficulty?: Difficulty;
 }
 
 export interface Room {
@@ -61,6 +65,7 @@ export interface RoomClient {
   joinRoom(code: string, playerName: string): Promise<Room>;
   rejoinRoom(code: string): Promise<RejoinResult | null>;
   leaveRoom(code: string): void;
+  createSinglePlayerRoom(hostName: string, npcCount: number, difficulty: Difficulty): Promise<Room>;
   startGame(code: string): Promise<Room>;
   setReady(ready: boolean): Promise<Room>;
   onRoomUpdate(listener: (room: Room) => void): () => void;
@@ -228,6 +233,17 @@ export function createSocketRoomClient(url: string, options: SocketRoomClientOpt
       if (activeRoomCode === code) {
         activeRoomCode = null;
       }
+    },
+    createSinglePlayerRoom(hostName: string, npcCount: number, difficulty: Difficulty): Promise<Room> {
+      return new Promise((resolve) => {
+        socket.emit(
+          'room:createSinglePlayer',
+          { hostName, npcCount, difficulty },
+          (ack: JoinedRoomAck) => {
+            resolve(handleJoinedAck(ack));
+          },
+        );
+      });
     },
     startGame(code: string): Promise<Room> {
       return new Promise((resolve, reject) => {

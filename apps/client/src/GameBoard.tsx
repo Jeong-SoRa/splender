@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
-import type { GameCard, GameState, RoomClient } from './roomClient';
-import { getMyPendingDiscard, getMyPlayer, isMyTurn, parseDiscardAmounts } from './gameBoardLogic';
+import { useEffect, useRef, useState } from 'react';
+import type { GameCard, GamePlayerState, GameState, RoomClient } from './roomClient';
+import { bonusCounts, getMyPendingDiscard, isMyTurn, parseDiscardAmounts, playerScore } from './gameBoardLogic';
+import { diffGameStates, type LogEntry } from './gameLog';
 import BoardScene from './three/BoardScene';
 
 interface GameBoardProps {
@@ -12,14 +13,35 @@ interface GameBoardProps {
 
 const GEM_COLORS = ['diamond', 'sapphire', 'emerald', 'ruby', 'onyx'] as const;
 const DISCARD_COLORS: readonly string[] = [...GEM_COLORS, 'gold'];
+const REMAINING_GEM_COLORS: readonly string[] = [...GEM_COLORS, 'gold'];
+const MAX_LOG_ENTRIES = 20;
+
+function heldTokenPills(player: GamePlayerState): Array<{ color: string; amount: number }> {
+  return REMAINING_GEM_COLORS.map((color) => ({ color, amount: player.tokens[color] ?? 0 })).filter(
+    (pill) => pill.amount > 0,
+  );
+}
 
 function GameBoard({ gameClient, myPlayerId, cardArtworkUrl, onExit }: GameBoardProps) {
   const [state, setState] = useState<GameState | null>(null);
   const [selectedColors, setSelectedColors] = useState<string[]>([]);
   const [discardAmounts, setDiscardAmounts] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
+  const [log, setLog] = useState<LogEntry[]>([]);
+  const prevStateRef = useRef<GameState | null>(null);
 
-  useEffect(() => gameClient.onGameState(setState), [gameClient]);
+  useEffect(
+    () =>
+      gameClient.onGameState((nextState) => {
+        const entries = diffGameStates(prevStateRef.current, nextState);
+        if (entries.length > 0) {
+          setLog((prev) => [...prev, ...entries].slice(-MAX_LOG_ENTRIES));
+        }
+        prevStateRef.current = nextState;
+        setState(nextState);
+      }),
+    [gameClient],
+  );
 
   function handleExitClick(): void {
     if (window.confirm('게임을 나가시겠습니까?')) {
@@ -47,7 +69,7 @@ function GameBoard({ gameClient, myPlayerId, cardArtworkUrl, onExit }: GameBoard
 
   const myTurn = isMyTurn(state, myPlayerId);
   const myPendingDiscard = getMyPendingDiscard(state, myPlayerId);
-  const myPlayer = getMyPlayer(state, myPlayerId);
+  const currentPlayer = state.players[state.currentPlayerIndex];
 
   function toggleColor(color: string): void {
     setSelectedColors((prev) =>
@@ -94,7 +116,7 @@ function GameBoard({ gameClient, myPlayerId, cardArtworkUrl, onExit }: GameBoard
   }
 
   return (
-    <div>
+    <div className="game-screen">
       <div className="panel-header">
         {onExit && (
           <button type="button" className="btn-icon" onClick={handleExitClick} aria-label="뒤로가기">
@@ -109,88 +131,149 @@ function GameBoard({ gameClient, myPlayerId, cardArtworkUrl, onExit }: GameBoard
         )}
       </div>
 
-      <section>
-        <h3>은행 & 카드 보드</h3>
-        <BoardScene
-          state={state}
-          myTurn={myTurn}
-          cardArtworkUrl={cardArtworkUrl}
-          onPurchase={handlePurchase}
-          onReserve={handleReserve}
-        />
-      </section>
+      <div className="turn-timeline">
+        {state.players.map((player, index) => (
+          <span
+            key={player.id}
+            className={index === state.currentPlayerIndex ? 'turn-avatar turn-avatar--active' : 'turn-avatar'}
+            aria-hidden="true"
+          >
+            {player.name.charAt(0)}
+          </span>
+        ))}
+      </div>
+      <p className="turn-banner">
+        {myTurn ? '당신의 차례입니다.' : `${currentPlayer?.name ?? ''}님의 차례입니다.`}
+      </p>
 
-      <section>
-        <h3>귀족</h3>
-        <div className="token-bank">
-          {state.nobles.map((noble) => (
-            <span key={noble.id} className="noble-tile">
-              {noble.id}
-            </span>
-          ))}
-        </div>
-      </section>
-
-      {myTurn ? (
-        <section>
-          <h3>토큰 가져오기</h3>
-          {GEM_COLORS.map((color) => (
-            <label key={color}>
-              <input
-                type="checkbox"
-                checked={selectedColors.includes(color)}
-                onChange={() => toggleColor(color)}
-              />
-              {color}
-            </label>
-          ))}
-          <button type="button" className="btn" onClick={handleTakeTokens}>
-            토큰 가져오기
-          </button>
-        </section>
-      ) : (
-        <p>상대방 차례입니다.</p>
-      )}
-
-      {myPendingDiscard && (
-        <section>
-          <h3>토큰 반납 ({myPendingDiscard.excess}개 필요)</h3>
-          {DISCARD_COLORS.map((color) => (
-            <div key={color}>
-              <label htmlFor={`discard-${color}`}>{color} 반납 개수</label>
-              <input
-                id={`discard-${color}`}
-                type="number"
-                min={0}
-                value={discardAmounts[color] ?? ''}
-                onChange={(e) =>
-                  setDiscardAmounts((prev) => ({ ...prev, [color]: e.target.value }))
-                }
-              />
+      <div className="game-layout">
+        <aside className="player-rail">
+          {state.players.map((player, index) => (
+            <div
+              key={player.id}
+              className={
+                index === state.currentPlayerIndex ? 'player-card player-card--active' : 'player-card'
+              }
+            >
+              <div className="player-card-head">
+                <span className="avatar" aria-hidden="true">
+                  {player.name.charAt(0)}
+                </span>
+                <span className="player-card-name">{player.name}</span>
+                <span className="player-card-score">{playerScore(player)}</span>
+              </div>
+              <div className="player-card-row">
+                {heldTokenPills(player).map(({ color, amount }) => (
+                  <span key={color} className={`gem-pill gem-pill--${color}`}>
+                    {amount}
+                  </span>
+                ))}
+              </div>
+              {Object.entries(bonusCounts(player)).length > 0 && (
+                <div className="player-card-row player-card-row--bonus">
+                  {Object.entries(bonusCounts(player)).map(([color, count]) => (
+                    <span key={color} className={`gem-pill gem-pill--${color} gem-pill--bonus`}>
+                      {count}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
           ))}
-          <button type="button" className="btn" onClick={handleDiscard}>
-            반납하기
-          </button>
-        </section>
-      )}
+        </aside>
 
-      <section>
-        <h3>플레이어</h3>
-        <ul className="roster-list">
-          {state.players.map((player, index) => (
-            <li
-              key={player.id}
-              className={index === state.currentPlayerIndex ? 'player-panel player-panel--active' : 'player-panel'}
-            >
-              {player.name} {index === state.currentPlayerIndex ? '(현재 차례)' : ''}
-            </li>
+        <div className="game-board-main">
+          <section>
+            <h3>은행 & 카드 보드</h3>
+            <BoardScene
+              state={state}
+              myTurn={myTurn}
+              cardArtworkUrl={cardArtworkUrl}
+              onPurchase={handlePurchase}
+              onReserve={handleReserve}
+            />
+          </section>
+
+          <section>
+            <h3>귀족</h3>
+            <div className="token-bank">
+              {state.nobles.map((noble) => (
+                <span key={noble.id} className="noble-tile">
+                  {noble.id}
+                </span>
+              ))}
+            </div>
+          </section>
+
+          {myTurn ? (
+            <section>
+              <h3>토큰 가져오기</h3>
+              {GEM_COLORS.map((color) => (
+                <label key={color}>
+                  <input
+                    type="checkbox"
+                    checked={selectedColors.includes(color)}
+                    onChange={() => toggleColor(color)}
+                  />
+                  {color}
+                </label>
+              ))}
+              <button type="button" className="btn" onClick={handleTakeTokens}>
+                토큰 가져오기
+              </button>
+            </section>
+          ) : (
+            <p>상대방 차례입니다.</p>
+          )}
+
+          {myPendingDiscard && (
+            <section>
+              <h3>토큰 반납 ({myPendingDiscard.excess}개 필요)</h3>
+              {DISCARD_COLORS.map((color) => (
+                <div key={color}>
+                  <label htmlFor={`discard-${color}`}>{color} 반납 개수</label>
+                  <input
+                    id={`discard-${color}`}
+                    type="number"
+                    min={0}
+                    value={discardAmounts[color] ?? ''}
+                    onChange={(e) =>
+                      setDiscardAmounts((prev) => ({ ...prev, [color]: e.target.value }))
+                    }
+                  />
+                </div>
+              ))}
+              <button type="button" className="btn" onClick={handleDiscard}>
+                반납하기
+              </button>
+            </section>
+          )}
+
+          {error && <p className="error-text">{error}</p>}
+        </div>
+
+        <aside className="gem-remaining-rail">
+          <h3>남은 보석</h3>
+          <ul className="gem-remaining-list">
+            {REMAINING_GEM_COLORS.map((color) => (
+              <li key={color} className="gem-remaining-item">
+                <span className={`gem-pill gem-pill--${color}`} aria-hidden="true" />
+                <span>{state.tokens[color] ?? 0}</span>
+              </li>
+            ))}
+          </ul>
+        </aside>
+      </div>
+
+      {log.length > 0 && (
+        <div className="game-log">
+          {log.map((entry) => (
+            <p key={entry.id} className="game-log-entry">
+              {entry.text}
+            </p>
           ))}
-        </ul>
-      </section>
-
-      {myPlayer && <p>내 토큰: {JSON.stringify(myPlayer.tokens)}</p>}
-      {error && <p className="error-text">{error}</p>}
+        </div>
+      )}
     </div>
   );
 }

@@ -46,6 +46,7 @@ function makeGameClient(state: GameState): RoomClient {
     joinRoom: vi.fn(),
     rejoinRoom: vi.fn(),
     leaveRoom: vi.fn(),
+    createSinglePlayerRoom: vi.fn(),
     startGame: vi.fn(),
     onRoomUpdate: vi.fn().mockReturnValue(() => undefined),
     setReady: vi.fn(),

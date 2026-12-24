@@ -1,7 +1,11 @@
+import type { Difficulty } from './npc/difficulty';
+
 export interface Player {
   readonly id: string;
   readonly name: string;
   readonly ready: boolean;
+  readonly isNpc: boolean;
+  readonly difficulty?: Difficulty;
 }
 
 export interface Room {
@@ -79,7 +83,7 @@ export class RoomManager {
       code = generateCode();
     }
 
-    const host: Player = { id: generatePlayerId(), name: hostName, ready: false };
+    const host: Player = { id: generatePlayerId(), name: hostName, ready: false, isNpc: false };
     const room: MutableRoom = { code, hostId: host.id, players: [host], started: false };
     this.rooms.set(code, room);
 
@@ -93,7 +97,19 @@ export class RoomManager {
       throw new RoomFullError(code);
     }
 
-    room.players.push({ id: generatePlayerId(), name: playerName, ready: false });
+    room.players.push({ id: generatePlayerId(), name: playerName, ready: false, isNpc: false });
+
+    return this.toRoom(room);
+  }
+
+  addNpc(code: string, name: string, difficulty: Difficulty): Room {
+    const room = this.getRoomOrThrow(code);
+
+    if (room.players.length >= MAX_PLAYERS) {
+      throw new RoomFullError(code);
+    }
+
+    room.players.push({ id: generatePlayerId(), name, ready: true, isNpc: true, difficulty });
 
     return this.toRoom(room);
   }

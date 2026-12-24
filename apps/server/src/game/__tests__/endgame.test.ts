@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { determineWinner, evaluateEndOfTurn } from '../endgame';
+import { determineWinner, evaluateEndOfTurn, isSupplyExhausted } from '../endgame';
 import { setupGame } from '../setup';
 import type { GameState, PlayerGameState } from '../state';
 
@@ -59,6 +59,53 @@ describe('evaluateEndOfTurn', () => {
 
     expect(state.status).toBe('finished');
     expect(state.winnerId).toBe('p1');
+  });
+
+  it('ends the game once the board and every deck are empty, even without a 15-point trigger', () => {
+    state.board[1] = [null, null, null, null];
+    state.board[2] = [null, null, null, null];
+    state.board[3] = [null, null, null, null];
+    state.decks[1] = [];
+    state.decks[2] = [];
+    state.decks[3] = [];
+    giveFakePoints(state.players[0], 5);
+    giveFakePoints(state.players[1], 3);
+
+    evaluateEndOfTurn(state, 'p1');
+
+    expect(state.status).toBe('finished');
+    expect(state.winnerId).toBe('p1');
+  });
+
+  it('does not end the game early just because the player has not reached 15 points while supply remains', () => {
+    evaluateEndOfTurn(state, 'p1');
+
+    expect(state.status).toBe('in_progress');
+  });
+});
+
+describe('isSupplyExhausted', () => {
+  let state: GameState;
+
+  beforeEach(() => {
+    state = makeState();
+  });
+
+  it('is false at the start of a fresh game', () => {
+    expect(isSupplyExhausted(state)).toBe(false);
+  });
+
+  it('is true only once the board and every deck are empty', () => {
+    state.board[1] = [null, null, null, null];
+    state.board[2] = [null, null, null, null];
+    state.decks[1] = [];
+    state.decks[2] = [];
+    state.decks[3] = [];
+    // level-3 board still has cards
+    expect(isSupplyExhausted(state)).toBe(false);
+
+    state.board[3] = [null, null, null, null];
+    expect(isSupplyExhausted(state)).toBe(true);
   });
 });
 
