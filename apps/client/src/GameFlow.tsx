@@ -55,7 +55,10 @@ function GameFlow({ roomClient, cardArtworkUrl }: GameFlowProps) {
   return (
     <div>
       {showSlowConnectionNotice && (
-        <p>서버를 깨우는 중입니다. 잠시 쉬고 있었다면 최대 1분 정도 걸릴 수 있어요.</p>
+        <div className="notice notice--loading">
+          <span className="spinner" aria-hidden="true" />
+          <p>서버를 깨우는 중입니다. 잠시 쉬고 있었다면 최대 1분 정도 걸릴 수 있어요.</p>
+        </div>
       )}
       {room && myPlayerId ? (
         <RoomScreen

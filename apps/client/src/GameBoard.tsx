@@ -120,11 +120,6 @@ function GameBoard({ gameClient, myPlayerId, cardArtworkUrl, onExit }: GameBoard
   return (
     <div className="game-screen">
       <div className="panel-header">
-        {onExit && (
-          <button type="button" className="btn-icon" onClick={handleExitClick} aria-label="뒤로가기">
-            ← 뒤로가기
-          </button>
-        )}
         <h2>게임 보드</h2>
         {onExit && (
           <button type="button" className="btn btn-exit" onClick={handleExitClick}>
@@ -258,7 +253,11 @@ function GameBoard({ gameClient, myPlayerId, cardArtworkUrl, onExit }: GameBoard
           <ul className="gem-remaining-list">
             {REMAINING_GEM_COLORS.map((color) => (
               <li key={color} className="gem-remaining-item">
-                <span className={`gem-chip gem-chip--${color}`} aria-hidden="true" />
+                <span
+                  className="gem-chip"
+                  aria-hidden="true"
+                  style={{ backgroundImage: `url(${gemIconUrl(color)})` }}
+                />
                 <span>{state.tokens[color] ?? 0}</span>
               </li>
             ))}

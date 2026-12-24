@@ -39,9 +39,10 @@ body {
 .app-shell {
   min-height: 100vh;
   padding: 2.5rem 1rem;
-  background:
-    linear-gradient(180deg, rgba(245, 232, 213, 0.55) 0%, rgba(236, 215, 176, 0.68) 100%),
-    url('/assets/backgrounds/town.jpg') center top / cover no-repeat;
+  background-color: var(--color-bg);
+  background-position: center top;
+  background-size: cover;
+  background-repeat: no-repeat;
   font-family: 'Segoe UI', system-ui, sans-serif;
   color: var(--color-text);
 }
@@ -374,6 +375,36 @@ body {
   color: var(--color-text);
 }
 
+.app-shell .notice--loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  text-align: center;
+  box-shadow: var(--shadow-soft);
+}
+
+.app-shell .notice--loading p {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.app-shell .spinner {
+  flex-shrink: 0;
+  width: 1.4rem;
+  height: 1.4rem;
+  border: 3px solid var(--color-gold-light);
+  border-top-color: var(--color-gold-dark);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .app-shell .room-list {
   list-style: none;
   padding: 0;
@@ -613,7 +644,10 @@ body {
   border: 2px solid var(--color-gold);
   border-radius: 14px;
   overflow: hidden;
-  background: var(--color-wood) url('/assets/backgrounds/game-table.jpg') center / cover no-repeat;
+  background-color: var(--color-wood);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
 }
 
 .app-shell .game-screen .panel-header {
@@ -760,24 +794,6 @@ body {
   border: 1px solid var(--color-gold);
 }
 
-.app-shell .gem-chip--diamond {
-  background-image: url('/assets/gems/card-diamond.png');
-}
-.app-shell .gem-chip--sapphire {
-  background-image: url('/assets/gems/card-sapphire.png');
-}
-.app-shell .gem-chip--emerald {
-  background-image: url('/assets/gems/card-emerald.png');
-}
-.app-shell .gem-chip--ruby {
-  background-image: url('/assets/gems/card-ruby.png');
-}
-.app-shell .gem-chip--onyx {
-  background-image: url('/assets/gems/card-onyx.png');
-}
-.app-shell .gem-chip--gold {
-  background-image: url('/assets/gems/card-gold.png');
-}
 
 .app-shell .gem-remaining-rail h3 {
   font-size: 0.85rem;

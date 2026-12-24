@@ -1,5 +1,6 @@
 import { Canvas } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
+import { gameTableBackgroundUrl } from '../backgroundAssets';
 import type { GameCard, GameState } from '../roomClient';
 import CardMesh from './CardMesh';
 import TokenMesh from './TokenMesh';
@@ -17,7 +18,7 @@ const TOKEN_ORDER = ['diamond', 'sapphire', 'emerald', 'ruby', 'onyx', 'gold'] a
 
 function BoardScene({ state, myTurn, cardArtworkUrl, onPurchase, onReserve }: BoardSceneProps) {
   return (
-    <div className="board-scene">
+    <div className="board-scene" style={{ backgroundImage: `url(${gameTableBackgroundUrl()})` }}>
       <Canvas camera={{ position: [0, 11, 13], fov: 50 }}>
         <ambientLight intensity={0.6} />
         <directionalLight position={[3, 8, 4]} intensity={1} color="#e9c874" />
