@@ -1,5 +1,8 @@
 node_modules/
 dist/
+dist-standalone/
+dist-mine/
+deploy/
 build/
 coverage/
 *.log

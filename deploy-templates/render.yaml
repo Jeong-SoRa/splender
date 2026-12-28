@@ -1,0 +1,15 @@
+# Render Blueprint 예시 (이 폴더를 GitHub 저장소 루트로 올렸을 때)
+services:
+  - type: web
+    name: splender-server
+    runtime: node
+    plan: free
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      # Cafe24 웹 주소. 여러 개면 쉼표로: https://mygame.cafe24.com,https://www.mygame.com
+      - key: CLIENT_ORIGIN
+        sync: false

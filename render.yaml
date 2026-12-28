@@ -3,8 +3,11 @@ services:
     name: splender-server
     runtime: node
     plan: free
-    buildCommand: npm ci && npm run build --workspace=@splender/server
+    buildCommand: npm ci
     startCommand: npm run start --workspace=@splender/server
+    healthCheckPath: /api/health
     envVars:
-      - key: PRIVATE_PAGE_PASSWORD
+      - key: NODE_VERSION
+        value: "20"
+      - key: CLIENT_ORIGIN
         sync: false
