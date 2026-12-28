@@ -4,6 +4,7 @@ import { avatarUrl } from './characterAssets';
 import { bonusCounts, getMyPendingDiscard, isMyTurn, parseDiscardAmounts, playerScore } from './gameBoardLogic';
 import { diffGameStates, type LogEntry } from './gameLog';
 import { gemIconUrl } from './gemAssets';
+import { nobleArtworkUrl } from './nobleAssets';
 import BoardScene from './three/BoardScene';
 
 interface GameBoardProps {
@@ -195,7 +196,15 @@ function GameBoard({ gameClient, myPlayerId, cardArtworkUrl, onExit }: GameBoard
             <div className="token-bank">
               {state.nobles.map((noble) => (
                 <span key={noble.id} className="noble-tile">
-                  {noble.id}
+                  <img
+                    className="noble-tile-art"
+                    src={nobleArtworkUrl(noble.id)}
+                    alt=""
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                    }}
+                  />
+                  <span className="noble-tile-label">{noble.id}</span>
                 </span>
               ))}
             </div>

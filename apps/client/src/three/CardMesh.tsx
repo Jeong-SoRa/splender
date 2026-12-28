@@ -1,6 +1,7 @@
 import { Component, Suspense, type ReactNode } from 'react';
 import { Html, useTexture } from '@react-three/drei';
 import type { GameCard } from '../roomClient';
+import { cardTemplateUrl } from '../cardAssets';
 import { formatCost } from '../gameBoardLogic';
 import { gemHexColor } from './gemColors';
 
@@ -49,21 +50,17 @@ class TextureErrorBoundary extends Component<TextureErrorBoundaryProps, TextureE
 }
 
 function CardMesh({ card, position, myTurn, cardArtworkUrl, onPurchase, onReserve }: CardMeshProps) {
-  const artworkUrl = cardArtworkUrl?.(card);
+  const artworkUrl = cardArtworkUrl?.(card) ?? cardTemplateUrl(card);
 
   return (
     <group position={position}>
       <mesh>
         <boxGeometry args={[1.2, 1.6, 0.08]} />
-        {artworkUrl ? (
-          <TextureErrorBoundary fallbackColor={gemHexColor(card.bonus)}>
-            <Suspense fallback={<meshStandardMaterial color={gemHexColor(card.bonus)} />}>
-              <TexturedMaterial url={artworkUrl} />
-            </Suspense>
-          </TextureErrorBoundary>
-        ) : (
-          <meshStandardMaterial color={gemHexColor(card.bonus)} />
-        )}
+        <TextureErrorBoundary fallbackColor={gemHexColor(card.bonus)}>
+          <Suspense fallback={<meshStandardMaterial color={gemHexColor(card.bonus)} />}>
+            <TexturedMaterial url={artworkUrl} />
+          </Suspense>
+        </TextureErrorBoundary>
       </mesh>
       <Html center distanceFactor={6} position={[0, -1.3, 0]}>
         <div className="card-overlay">
