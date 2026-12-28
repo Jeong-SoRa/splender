@@ -617,10 +617,12 @@ body {
 .app-shell .noble-tile {
   position: relative;
   overflow: hidden;
+  flex-shrink: 0;
+  width: 4.5rem;
+  height: 4.5rem;
   background: linear-gradient(180deg, var(--color-gold-light), var(--color-gold));
   border: 2px solid var(--color-gold-dark);
   border-radius: 10px;
-  padding: 0.5rem 0.75rem;
   color: var(--color-wood-dark);
 }
 
@@ -633,7 +635,15 @@ body {
 }
 
 .app-shell .noble-tile-label {
-  position: relative;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 0.4rem;
+  text-align: center;
+  font-size: 0.7rem;
+  word-break: break-word;
 }
 
 .app-shell .player-panel {
@@ -724,6 +734,11 @@ body {
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
+  min-width: 0;
+}
+
+.app-shell .game-board-main {
+  min-width: 0;
 }
 
 .app-shell .player-card {
@@ -856,7 +871,7 @@ body {
 
 @media (max-width: 860px) {
   .app-shell .game-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .app-shell .player-rail {

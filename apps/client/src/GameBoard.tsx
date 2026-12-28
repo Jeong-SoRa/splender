@@ -202,6 +202,10 @@ function GameBoard({ gameClient, myPlayerId, cardArtworkUrl, onExit }: GameBoard
                     alt=""
                     onError={(e) => {
                       e.currentTarget.style.display = 'none';
+                      const label = e.currentTarget.nextElementSibling;
+                      if (label instanceof HTMLElement) {
+                        label.style.display = 'flex';
+                      }
                     }}
                   />
                   <span className="noble-tile-label">{noble.id}</span>

@@ -95,14 +95,14 @@ tasks:
   - id: "REQ-015"
     title: "모바일 게임화면 레이아웃 깨짐 (배경 잘림 / 보드가 화면 밖으로 벗어남)"
     status: todo
-    priority: "P0"
-    attempts: 0
-    note: "2026-12-24 사용자 수동 QA 중 모바일에서 발견. 지금 당장 고치지 않고 다음 작업 1순위로만 등록해달라는 사용자 요청 — 재현/원인 분석은 착수 전에 수행."
+    priority: "P1"
+    attempts: 1
+    note: "2026-12-24 사용자 수동 QA 중 모바일에서 발견. 2026-12-28 재현: 390px 뷰포트에서 `.game-layout`이 860px 이하에서 `grid-template-columns: 1fr`로 바뀌는데, 1fr 트랙이 내부 3D 캔버스의 min-content 크기를 못 줄여 전체가 569px로 밀려나며 가로 스크롤 발생. `minmax(0, 1fr)`로 교체 + `.game-board-main`/`.player-rail`/`.gem-remaining-rail`에 `min-width: 0` 추가해 해결, 재현 테스트로 가로 스크롤 사라짐 확인. 다만 좁은 화면에서 3D 보드 내부 카드 텍스트/버튼이 서로 겹쳐 보이는 별도 문제(카메라 FOV·위치가 고정이라 좁은 화면에 적응 못함)가 남아있어 todo 유지, 우선순위는 P0→P1로 낮춤."
     acceptance: "모바일 뷰포트에서 게임 화면의 배경 이미지가 잘리지 않고, 3D 보드(BoardScene)가 화면 안에 들어오며 가로 스크롤 없이 모든 요소를 확인할 수 있다."
   - id: "REQ-016"
     title: "게임화면 카드/보석 이미지 미적용"
-    status: todo
+    status: done
     priority: "P0"
-    attempts: 0
-    note: "2026-12-24 사용자 수동 QA 중 발견 — 게임 보드의 카드 또는 보석 아이콘 이미지가 제대로 표시되지 않음(구체 증상은 착수 시 재현해 상세화 필요). 지금 당장 고치지 않고 다음 작업 1순위로만 등록해달라는 사용자 요청."
+    attempts: 1
+    note: "2026-12-24 사용자 수동 QA 중 발견. 2026-12-28 재진단: 보석/토큰 아이콘은 이미 정상 동작했고, 실제로는 개발 카드·귀족 타일에 전용 아트워크가 아예 공급/연동된 적이 없어 단색 박스/금색 그라데이션만 보였던 것. docs/asset-spec-cards-nobles.md로 사양을 정리해 레벨별 카드 프레임 9장 + 귀족 10장을 전달받아 apps/client/public/assets/{cards,nobles}/에 배치, cardAssets.ts(카드 ID 해시로 레벨별 variant 결정적 배정)·nobleAssets.ts(귀족 ID 1:1 매핑)로 연동. 귀족 타일은 정사각형(4.5rem)으로 재조정하고 ID 텍스트는 이미지 로드 실패시에만 보이도록 처리. 데스크톱 iframe 테스트로 카드·귀족 아트워크 정상 렌더링 확인, verify.sh 통과."
     acceptance: "게임 보드(BoardScene)의 카드와 보석(gem) 이미지가 모바일/PC 모두에서 의도한 아트워크로 정상 표시된다."
