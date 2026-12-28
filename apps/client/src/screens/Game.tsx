@@ -42,7 +42,7 @@ function useCardWidth(): number {
   const calc = () =>
     window.innerWidth <= MOBILE_MAX
       ? Math.round(Math.max(48, Math.min(96, (window.innerWidth - 74) / 5.2)))
-      : Math.round(Math.max(76, Math.min(118, (window.innerWidth - 830) / 6.6, (window.innerHeight - 330) / 4.6)));
+      : Math.round(Math.max(48, Math.min(118, (window.innerWidth - 830) / 6.6, (window.innerHeight - 330) / 4.6)));
   const [w, setW] = useState(() => (typeof window === 'undefined' ? 112 : calc()));
   useEffect(() => {
     const on = () => setW(calc());
