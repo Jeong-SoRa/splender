@@ -898,10 +898,24 @@ body {
   background: var(--color-ivory);
   border: 1px solid var(--color-gold);
   border-radius: 8px;
-  padding: 0.4rem 0.6rem;
+  padding: 0.3rem 0.4rem;
+  max-width: 90px;
   text-align: center;
-  white-space: nowrap;
   color: var(--color-text);
+  font-size: 0.7rem;
+  line-height: 1.2;
+}
+
+.app-shell .card-overlay p {
+  margin: 0 0 0.3rem;
+}
+
+.app-shell .card-overlay .btn {
+  display: block;
+  width: 100%;
+  padding: 0.2rem 0.4rem;
+  margin: 0.2rem 0 0;
+  font-size: 0.7rem;
 }
 
 .app-shell .token-chip-label {

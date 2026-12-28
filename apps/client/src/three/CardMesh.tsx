@@ -65,15 +65,15 @@ function CardMesh({ card, position, myTurn, cardArtworkUrl, onPurchase, onReserv
       <Html center distanceFactor={6} position={[0, -1.3, 0]}>
         <div className="card-overlay">
           <p>
-            {card.id} ({card.points}점, {formatCost(card)})
+            {card.points}점 · {formatCost(card)}
           </p>
           {myTurn && (
             <>
               <button type="button" className="btn" onClick={() => onPurchase(card.id)}>
-                구매 ({card.id})
+                구매
               </button>
               <button type="button" className="btn" onClick={() => onReserve(card.id)}>
-                예약 ({card.id})
+                예약
               </button>
             </>
           )}
