@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { RoomSummary, RoomView } from '@splender/shared';
+import type { GameKind as RoomGameKind, RoomSummary, RoomView } from '@splender/shared';
 import { api, socket } from './socket';
 import { storage } from './storage';
 import { Background } from './components/Background';
@@ -10,6 +10,7 @@ import { Game } from './screens/Game';
 import { LocalGame } from './screens/LocalGame';
 import { MineApp } from './mine/MineApp';
 import { MineOnline } from './mine/MineOnline';
+import { LottoApp } from './lotto/LottoApp';
 import { loadGameKind, saveGameKind, type GameKind } from './components/GameSwitch';
 import './mine/mine.css';
 import { DEMO_ROOMS, demoKind, demoRoom } from './demo';
@@ -67,7 +68,7 @@ export default function App() {
   }, [notify]);
 
   const enter = useCallback(
-    async (kind: 'create' | 'join', name: string, code?: string, game?: GameKind) => {
+    async (kind: 'create' | 'join', name: string, code?: string, game?: RoomGameKind) => {
       const trimmed = name.trim();
       if (!trimmed) {
         notify('닉네임을 먼저 입력해 주세요.');
@@ -97,15 +98,19 @@ export default function App() {
 
   const inGame = room && room.status !== 'waiting' && (room.game || room.mine);
 
+  if (local && gameKind === 'lotto') {
+    return <LottoApp onSwitchGame={setGameKind} onExit={STANDALONE ? undefined : () => setLocal(false)} />;
+  }
+
   if (local && gameKind === 'mine') {
-    return <MineApp onSwitchGame={() => setGameKind('splendor')} onExit={STANDALONE ? undefined : () => setLocal(false)} />;
+    return <MineApp onSwitchGame={setGameKind} onExit={STANDALONE ? undefined : () => setLocal(false)} />;
   }
 
   if (local) {
     return (
       <div className="app">
         <Background dim />
-        <LocalGame notify={notify} onExit={STANDALONE ? undefined : () => setLocal(false)} onSwitchGame={() => setGameKind('mine')} />
+        <LocalGame notify={notify} onExit={STANDALONE ? undefined : () => setLocal(false)} onSwitchGame={setGameKind} />
         {toast && <div className="toast">{toast}</div>}
       </div>
     );
@@ -120,7 +125,20 @@ export default function App() {
         <Game room={room} onLeave={leave} notify={notify} />
       ) : (
         <>
-          <Lobby rooms={rooms} onEnter={enter} busy={!connected && !DEMO} onLocal={() => setLocal(true)} />
+          <Lobby
+            rooms={rooms}
+            onEnter={enter}
+            busy={!connected && !DEMO}
+            onLocal={() => {
+              // 로또에서 로비로 돌아온 뒤 '한 화면에서 함께 하기'를 누르면 스플렌더부터
+              if (gameKind === 'lotto') setGameKind('splendor');
+              setLocal(true);
+            }}
+            onLotto={() => {
+              setGameKind('lotto');
+              setLocal(true);
+            }}
+          />
           {room && <WaitingRoom room={room} onLeave={leave} notify={notify} />}
         </>
       )}

@@ -13,11 +13,14 @@ export function Lobby({
   onEnter,
   busy,
   onLocal,
+  onLotto,
 }: {
   rooms: RoomSummary[];
   onEnter: (kind: 'create' | 'join', name: string, code?: string, game?: GameKind) => Promise<boolean>;
   busy: boolean;
   onLocal?: () => void;
+  /** 서버 없이 바로 쓰는 로또 번호 뽑기로 가기 */
+  onLotto?: () => void;
 }) {
   const [name, setName] = useState(storage.getName());
   const [tab, setTab] = useState<'all' | 'recent'>('all');
@@ -25,7 +28,7 @@ export function Lobby({
   const [codeOpen, setCodeOpen] = useState(false);
   const [code, setCode] = useState('');
   const [pending, setPending] = useState(false);
-  const [game, setGame] = useState<GameKind>(loadGameKind);
+  const [game, setGame] = useState<GameKind>(() => (loadGameKind() === 'mine' ? 'mine' : 'splendor'));
 
   const list = useMemo(() => {
     if (tab === 'all') return rooms;
@@ -48,10 +51,12 @@ export function Lobby({
       <section className="lobby__left">
         <Logo title={game === 'mine' ? '사보타지' : 'Splendor'} sub={game === 'mine' ? '숨은 두더지' : 'ONLINE'} />
         <div className="lobby__game">
-          <span className="lobby__game-label">만들 방의 게임</span>
-          <GameSwitch
+          <span className="lobby__game-label">{onLotto ? '게임 고르기 (로또는 서버 없이 바로 열려요)' : '만들 방의 게임'}</span>
+          <GameSwitch<GameKind | 'lotto'>
             value={game}
+            kinds={onLotto ? ['splendor', 'mine', 'lotto'] : ['splendor', 'mine']}
             onChange={(k) => {
+              if (k === 'lotto') return onLotto?.();
               saveGameKind(k);
               setGame(k);
             }}

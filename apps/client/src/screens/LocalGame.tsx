@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { MAX_PLAYERS, MIN_PLAYERS, applyAction, createGame, toGameView, type GameAction, type GameState, type RoomView } from '@splender/shared';
 import { Logo } from '../components/Logo';
-import { GameSwitch } from '../components/GameSwitch';
+import { GameSwitch, type GameKind as LocalGameKind } from '../components/GameSwitch';
 import { Mascot } from '../components/Mascot';
 import { AVATAR_IDS, Avatar } from '../components/Avatar';
 import { storage } from '../storage';
@@ -49,7 +49,7 @@ function fixAvatars(avs: string[] | undefined, n: number): string[] {
   return out;
 }
 
-export function LocalGame({ onExit, notify, onSwitchGame }: { onExit?: () => void; notify: (m: string) => void; onSwitchGame?: () => void }) {
+export function LocalGame({ onExit, notify, onSwitchGame }: { onExit?: () => void; notify: (m: string) => void; onSwitchGame?: (k: LocalGameKind) => void }) {
   const saved = useMemo(load, []);
   const [names, setNames] = useState<string[]>(() => {
     if (saved?.names?.length) return saved.names;
@@ -133,7 +133,7 @@ function LocalSetup({
   setAvatars: (a: string[]) => void;
   onStart: () => void;
   onExit?: () => void;
-  onSwitchGame?: () => void;
+  onSwitchGame?: (k: LocalGameKind) => void;
 }) {
   /** 캐릭터를 누르면 아무도 안 쓰는 다음 캐릭터로 바꾼다 */
   const nextAvatar = (i: number) => {

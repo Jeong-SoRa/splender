@@ -34,7 +34,7 @@ import { AVATAR_IDS, Avatar } from '../components/Avatar';
 import { Background } from '../components/Background';
 import { Mascot } from '../components/Mascot';
 import { Logo } from '../components/Logo';
-import { GameSwitch } from '../components/GameSwitch';
+import { GameSwitch, LOCAL_GAMES, SWITCH_LABELS, type GameKind } from '../components/GameSwitch';
 import { GoalTile, PathTile, StartTile } from './Tile';
 
 /**
@@ -90,7 +90,7 @@ const ROLE_INFO: Record<Role, { icon: string; name: string; goal: string }> = {
   mole: { icon: '🐾', name: '두더지', goal: '들키지 않게 길을 막아요. 카드가 다 떨어질 때까지 보물에 못 닿으면 두더지 승리예요.' },
 };
 
-export function MineApp({ onSwitchGame, onExit }: { onSwitchGame?: () => void; onExit?: () => void } = {}) {
+export function MineApp({ onSwitchGame, onExit }: { onSwitchGame?: (k: GameKind) => void; onExit?: () => void } = {}) {
   const saved = useMemo(load, []);
   const [names, setNames] = useState<string[]>(saved?.names?.length ? saved.names : DEFAULT_NAMES.slice(0, 4));
   const [avatars, setAvatars] = useState<string[]>(() => fixAvatars(saved?.avatars, saved?.names?.length || 4));
@@ -167,7 +167,7 @@ function Setup({
   setNames: (n: string[]) => void;
   setAvatars: (a: string[]) => void;
   onStart: () => void;
-  onSwitchGame?: () => void;
+  onSwitchGame?: (k: GameKind) => void;
   onExit?: () => void;
 }) {
   const [rules, setRules] = useState(false);
@@ -302,7 +302,7 @@ export function Table({
   notify: (m: string) => void;
   onQuit: () => void;
   onRematch: () => void;
-  onSwitchGame?: () => void;
+  onSwitchGame?: (k: GameKind) => void;
   online?: OnlineCtl;
 }) {
   const [selId, setSelId] = useState<string | null>(null);
@@ -451,11 +451,12 @@ export function Table({
             <button className="btn btn--cream" onClick={() => (setRules(true), setMenu(false))}>
               📜 규칙 보기
             </button>
-            {onSwitchGame && (
-              <button className="btn btn--purple" onClick={onSwitchGame}>
-                💎 스플렌더로 바꾸기
-              </button>
-            )}
+            {onSwitchGame &&
+              LOCAL_GAMES.filter((k) => k !== 'mine').map((k) => (
+                <button key={k} className="btn btn--purple" onClick={() => onSwitchGame(k)}>
+                  {SWITCH_LABELS[k]}
+                </button>
+              ))}
             {!confirmQuit ? (
               <button className="btn btn--dark" onClick={() => setConfirmQuit(true)}>
                 {online ? '↩ 게임 나가기' : '↩ 처음 화면으로'}

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { LOCAL_GAMES, SWITCH_LABELS, type GameKind as LocalGameKind } from '../components/GameSwitch';
 import {
   CARD_LEVELS,
   GEM_COLORS,
@@ -60,7 +61,7 @@ export interface GameProps {
   onLeave: () => void;
   notify: (m: string) => void;
   /** 한 화면(핫시트) 모드: 행동을 브라우저 안에서 처리 */
-  local?: { act: (a: GameAction) => Promise<ActResult>; rematch: () => void; switchGame?: () => void };
+  local?: { act: (a: GameAction) => Promise<ActResult>; rematch: () => void; switchGame?: (k: LocalGameKind) => void };
 }
 
 /** 카드를 눌렀을 때 뜨는 행동 시트의 대상 */
@@ -185,11 +186,12 @@ export function Game({ room, onLeave, notify, local }: GameProps) {
             <button className="btn btn--cream" onClick={onLeave}>
               {local ? '처음 화면으로' : '게임 나가기'}
             </button>
-            {local?.switchGame && (
-              <button className="btn btn--purple" onClick={local.switchGame}>
-                ⛏️ 사보타지로 바꾸기
-              </button>
-            )}
+            {local?.switchGame &&
+              LOCAL_GAMES.filter((k) => k !== 'splendor').map((k) => (
+                <button key={k} className="btn btn--purple" onClick={() => local.switchGame?.(k)}>
+                  {SWITCH_LABELS[k]}
+                </button>
+              ))}
             <small>{local ? '지금 판은 이 브라우저에 저장돼 있어서, 다시 열면 이어서 할 수 있어요.' : '진행 중에 나가도 같은 방 코드와 닉네임으로 다시 들어올 수 있어요.'}</small>
           </div>
         )}

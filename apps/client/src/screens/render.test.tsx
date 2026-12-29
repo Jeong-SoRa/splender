@@ -96,3 +96,28 @@ describe('한 화면 모드', () => {
     expect(html).not.toContain('카드 구매하기');
   });
 });
+
+describe('로또 번호 뽑기', () => {
+  it('시작 화면: 같은 로고·마스코트·추첨기와 게임 수 버튼, 전환 버튼에 세 게임', async () => {
+    const { LottoApp } = await import('../lotto/LottoApp');
+    const html = renderToString(<LottoApp onSwitchGame={() => {}} />);
+    expect(html).toContain('Lotto');
+    expect(html).toContain('행운의 번호 뽑기');
+    expect(html).toContain('/assets/mascot/lobby-mascot.png');
+    expect(html).toContain('drum__glass');
+    expect(html).toContain('번호 뽑기');
+    expect(html).toContain('게임 수');
+    expect(html).toContain('💎 스플렌더');
+    expect(html).toContain('⛏️ 사보타지');
+    expect(html).toContain('🍀 로또');
+    expect(html).toContain('아직 기록이 없어요');
+    expect(html).toContain('🎲 랜덤');
+    expect(html).toContain('📊 확률');
+    expect(html).toContain('🏹 게임');
+  });
+  it('로비 전환 버튼: 로또로 가는 길이 있을 때만 로또 버튼이 보인다', () => {
+    const rooms: never[] = [];
+    expect(renderToString(<Lobby rooms={rooms} onEnter={async () => true} busy={false} />)).not.toContain('🍀 로또');
+    expect(renderToString(<Lobby rooms={rooms} onEnter={async () => true} busy={false} onLotto={() => {}} />)).toContain('🍀 로또');
+  });
+});

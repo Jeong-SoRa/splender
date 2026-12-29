@@ -63,3 +63,17 @@ export function playTake(): void {
   beep(523, 0.1);
   beep(784, 0.14, 0.07);
 }
+
+/** 로또: 공이 하나 굴러 나올 때 (순서대로 음이 조금씩 올라간다) */
+export function playBall(order: number): void {
+  const steps = [523, 587, 659, 698, 784, 880, 1047];
+  beep(steps[Math.min(steps.length - 1, Math.max(0, order - 1))], 0.12);
+}
+
+/** 로또: 추첨이 끝났을 때 */
+export function playFanfare(): void {
+  beep(523, 0.12);
+  beep(659, 0.12, 0.1);
+  beep(784, 0.12, 0.2);
+  beep(1047, 0.26, 0.3);
+}
