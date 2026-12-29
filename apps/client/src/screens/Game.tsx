@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import {
   CARD_LEVELS,
   GEM_COLORS,
@@ -24,6 +24,7 @@ import { Chip, Gem } from '../components/Gem';
 import { CardBack, GameCard } from '../components/GameCard';
 import { NobleTile } from '../components/NobleTile';
 import { takeSelection, toggleGem } from '../gameLogic';
+import { isMuted, playDeselect, playSelect, playTake, setMuted } from '../sound';
 
 /** 화면 크기에 맞춰 카드 폭을 정한다 (PC 1366px ~ 1920px 대응) */
 const MOBILE_MAX = 900;
@@ -68,6 +69,19 @@ type Pick =
   | { kind: 'reserved'; cardId: string }
   | { kind: 'deck'; level: CardLevel };
 
+/** 화면 좌표 한 점 (요소 중심) */
+type Point = { x: number; y: number };
+/** "가져오기" 애니메이션: from에서 to로 날아가는 아이콘 하나 */
+type Flyer = { id: number; from: Point; to: Point; node: ReactNode };
+
+const FLY_MS = 620;
+
+function centerOf(el: Element | null): Point | null {
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+
 export function Game({ room, onLeave, notify, local }: GameProps) {
   const game = room.game as GameView;
   const me = game.players.find((p) => p.id === room.you) ?? null;
@@ -75,15 +89,35 @@ export function Game({ room, onLeave, notify, local }: GameProps) {
   const myTurn = !!me && current.id === me.id && game.phase !== 'ended';
   const [sel, setSel] = useState<GemColor[]>([]);
   const [pick, setPick] = useState<Pick | null>(null);
+  const [pickFrom, setPickFrom] = useState<Point | null>(null);
   const [menu, setMenu] = useState(false);
   const [sending, setSending] = useState(false);
+  const [muted, setMutedState] = useState(isMuted);
+  const [flyers, setFlyers] = useState<Flyer[]>([]);
+  const flyerSeq = useRef(0);
   const cw = useCardWidth();
   const mobile = useIsMobile();
+
+  const toggleMuted = () => {
+    const next = !muted;
+    setMuted(next);
+    setMutedState(next);
+  };
+
+  /** from에서 플레이어 패널 쪽으로 아이콘 하나를 날린다 */
+  const flyTo = (from: Point | null, playerId: string, node: ReactNode) => {
+    const to = centerOf(document.getElementById(`player-panel-${playerId}`));
+    if (!from || !to) return;
+    const id = ++flyerSeq.current;
+    setFlyers((fs) => [...fs, { id, from, to, node }]);
+    window.setTimeout(() => setFlyers((fs) => fs.filter((f) => f.id !== id)), FLY_MS);
+  };
 
   // 차례가 바뀌면 선택 초기화
   useEffect(() => {
     setSel([]);
     setPick(null);
+    setPickFrom(null);
   }, [game.turn, game.phase]);
 
   const send = async (action: GameAction) => {
@@ -95,6 +129,7 @@ export function Game({ room, onLeave, notify, local }: GameProps) {
     else {
       setSel([]);
       setPick(null);
+      setPickFrom(null);
     }
   };
 
@@ -108,13 +143,20 @@ export function Game({ room, onLeave, notify, local }: GameProps) {
     if (!canAct) return;
     if (c === 'gold') return notify('골드는 카드를 예약할 때 1개씩 받아요.');
     setPick(null);
-    setSel((s) => toggleGem(game.bank, s, c));
+    setSel((s) => {
+      const next = toggleGem(game.bank, s, c);
+      if (next.length > s.length) playSelect();
+      else if (next.length < s.length) playDeselect();
+      return next;
+    });
   };
   /** 카드나 덱을 누르면 구매·예약을 고르는 시트를 연다 */
-  const tapCard = (p: Pick) => {
+  const tapCard = (p: Pick, e: MouseEvent<HTMLButtonElement>) => {
     if (!canAct) return;
     setSel([]);
     setPick(p);
+    setPickFrom(centerOf(e.currentTarget));
+    playSelect();
   };
 
   const hint = !me
@@ -137,12 +179,15 @@ export function Game({ room, onLeave, notify, local }: GameProps) {
         {menu && (
           <div className="panel menu-pop">
             {!local && <div className="menu-pop__code">방 코드 {room.code}</div>}
+            <button className="btn btn--cream" onClick={toggleMuted}>
+              {muted ? '🔇 효과음 켜기' : '🔊 효과음 끄기'}
+            </button>
             <button className="btn btn--cream" onClick={onLeave}>
               {local ? '처음 화면으로' : '게임 나가기'}
             </button>
             {local?.switchGame && (
               <button className="btn btn--purple" onClick={local.switchGame}>
-                ⛏️ 보물굴 탐험대로 바꾸기
+                ⛏️ 사보타지로 바꾸기
               </button>
             )}
             <small>{local ? '지금 판은 이 브라우저에 저장돼 있어서, 다시 열면 이어서 할 수 있어요.' : '진행 중에 나가도 같은 방 코드와 닉네임으로 다시 들어올 수 있어요.'}</small>
@@ -166,7 +211,7 @@ export function Game({ room, onLeave, notify, local }: GameProps) {
                     cardId={r.cardId}
                     width={mobile ? 60 : 76}
                     highlight={canAct && canAfford(me, r.cardId) ? 'buy' : null}
-                    onClick={canAct ? () => tapCard({ kind: 'reserved', cardId: r.cardId }) : undefined}
+                    onClick={canAct ? (e) => tapCard({ kind: 'reserved', cardId: r.cardId }, e) : undefined}
                   />
                 ) : (
                   <CardBack key={i} level={r.level} width={mobile ? 60 : 76} />
@@ -185,7 +230,7 @@ export function Game({ room, onLeave, notify, local }: GameProps) {
                 level={level}
                 width={cw}
                 count={game.deckCounts[level]}
-                onClick={canAct && game.deckCounts[level] > 0 ? () => tapCard({ kind: 'deck', level }) : undefined}
+                onClick={canAct && game.deckCounts[level] > 0 ? (e) => tapCard({ kind: 'deck', level }, e) : undefined}
               />
               {game.board[level].map((id, idx) =>
                 id ? (
@@ -194,7 +239,7 @@ export function Game({ room, onLeave, notify, local }: GameProps) {
                     cardId={id}
                     width={cw}
                     highlight={canAct && me && canAfford(me, id) ? 'buy' : null}
-                    onClick={canAct ? () => tapCard({ kind: 'board', level, index: idx, cardId: id }) : undefined}
+                    onClick={canAct ? (e) => tapCard({ kind: 'board', level, index: idx, cardId: id }, e) : undefined}
                     title={canAct && me && canAfford(me, id) ? '지금 살 수 있는 카드' : undefined}
                   />
                 ) : (
@@ -240,10 +285,25 @@ export function Game({ room, onLeave, notify, local }: GameProps) {
           <span>{hint}</span>
           {sel.length > 0 && (
             <>
-              <button className="btn btn--gold btn--small" disabled={!take.action || sending} onClick={() => take.action && send(take.action)}>
+              <button
+                className="btn btn--gold btn--small"
+                disabled={!take.action || sending}
+                onClick={() => {
+                  if (!take.action || !me) return;
+                  sel.forEach((c) => flyTo(centerOf(document.getElementById(`gem-stack-${c}`)), me.id, <Gem color={c} size={28} />));
+                  playTake();
+                  send(take.action);
+                }}
+              >
                 가져가기
               </button>
-              <button className="btn btn--dark btn--small" onClick={() => setSel([])}>
+              <button
+                className="btn btn--dark btn--small"
+                onClick={() => {
+                  playDeselect();
+                  setSel([]);
+                }}
+              >
                 취소
               </button>
             </>
@@ -259,6 +319,7 @@ export function Game({ room, onLeave, notify, local }: GameProps) {
             return (
               <button
                 key={c}
+                id={`gem-stack-${c}`}
                 className={`stack${picked ? ' stack--picked' : ''}${count === 0 ? ' stack--empty' : ''}${clickable ? ' stack--live' : ''}`}
                 disabled={!canAct}
                 onClick={() => tapGem(c)}
@@ -287,23 +348,49 @@ export function Game({ room, onLeave, notify, local }: GameProps) {
           canReserve={canReserve}
           goldLeft={game.bank.gold > 0}
           sending={sending}
-          onClose={() => setPick(null)}
-          onBuy={() =>
-            pick.kind === 'board'
-              ? send({ type: 'buy', source: { from: 'board', level: pick.level, index: pick.index } })
-              : pick.kind === 'reserved'
-                ? send({ type: 'buy', source: { from: 'reserved', cardId: pick.cardId } })
-                : undefined
-          }
-          onReserve={() =>
-            pick.kind === 'board'
-              ? send({ type: 'reserve', source: { from: 'board', level: pick.level, index: pick.index } })
-              : pick.kind === 'deck'
-                ? send({ type: 'reserve', source: { from: 'deck', level: pick.level } })
-                : undefined
-          }
+          onClose={() => {
+            playDeselect();
+            setPick(null);
+            setPickFrom(null);
+          }}
+          onBuy={() => {
+            if (pick.kind !== 'board' && pick.kind !== 'reserved') return;
+            flyTo(pickFrom, me.id, <GameCard cardId={pick.cardId} width={46} />);
+            playTake();
+            void send(
+              pick.kind === 'board'
+                ? { type: 'buy', source: { from: 'board', level: pick.level, index: pick.index } }
+                : { type: 'buy', source: { from: 'reserved', cardId: pick.cardId } },
+            );
+          }}
+          onReserve={() => {
+            if (pick.kind !== 'board' && pick.kind !== 'deck') return;
+            flyTo(pickFrom, me.id, pick.kind === 'deck' ? <CardBack level={pick.level} width={46} /> : <GameCard cardId={pick.cardId} width={46} />);
+            playTake();
+            void send(
+              pick.kind === 'board'
+                ? { type: 'reserve', source: { from: 'board', level: pick.level, index: pick.index } }
+                : { type: 'reserve', source: { from: 'deck', level: pick.level } },
+            );
+          }}
         />
       )}
+      <div className="flyer-layer" aria-hidden>
+        {flyers.map((f) => (
+          <span
+            key={f.id}
+            className="flyer"
+            style={{
+              ['--fx' as string]: `${f.from.x}px`,
+              ['--fy' as string]: `${f.from.y}px`,
+              ['--tx' as string]: `${f.to.x - f.from.x}px`,
+              ['--ty' as string]: `${f.to.y - f.from.y}px`,
+            }}
+          >
+            {f.node}
+          </span>
+        ))}
+      </div>
 
       {myTurn && game.phase === 'discard' && me && <DiscardModal me={me} sending={sending} onSubmit={(tokens) => send({ type: 'returnTokens', tokens })} />}
       {myTurn && game.phase === 'noble' && (
@@ -479,7 +566,7 @@ function TurnBar({ game, you, connected }: { game: GameView; you: string; connec
 function PlayerPanel({ p, active, me, connected }: { p: PlayerView; active: boolean; me: boolean; connected: boolean }) {
   const tokenTotal = TOKEN_COLORS.reduce((s, c) => s + p.tokens[c], 0);
   return (
-    <div className={`panel player${active ? ' player--active' : ''}${me ? ' player--me' : ''}`}>
+    <div id={`player-panel-${p.id}`} className={`panel player${active ? ' player--active' : ''}${me ? ' player--me' : ''}`}>
       <div className="player__head">
         <Avatar avatar={p.avatar} size={52} crown={active} dim={!connected} />
         <div className="player__name">

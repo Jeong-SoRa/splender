@@ -322,6 +322,22 @@ input { font: inherit; }
 .toast { position: fixed; left: 50%; bottom: 34px; transform: translateX(-50%); z-index: 50; background: rgba(40, 25, 15, 0.92); color: #fff; padding: 12px 24px; border-radius: 12px; font-weight: 700; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); }
 .conn-banner { position: fixed; top: 0; left: 0; right: 0; z-index: 60; background: #c0352b; color: #fff; text-align: center; padding: 6px; font-weight: 800; }
 
+/* ---------- 보석/카드 가져오기 애니메이션 ---------- */
+.flyer-layer { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
+.flyer {
+  position: fixed;
+  left: var(--fx);
+  top: var(--fy);
+  transform: translate(-50%, -50%);
+  animation: fly-to 620ms cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.45));
+}
+@keyframes fly-to {
+  0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(0.4); opacity: 0; }
+}
+
 @media (max-height: 860px) {
   .game { grid-template-rows: 96px 1fr 108px; }
   .table__cards { gap: 10px; }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type MouseEvent } from 'react';
 import { GEM_COLORS, getCard, type CardLevel } from '@splender/shared';
 import { getCardFrameUrl, getDeckFrameUrl } from '../cardAssets';
 import { GEM_FILL, Gem } from './Gem';
@@ -16,7 +16,7 @@ export function GameCard({
   width?: number;
   highlight?: 'buy' | 'reserve' | null;
   dim?: boolean;
-  onClick?: () => void;
+  onClick?: (e: MouseEvent<HTMLButtonElement>) => void;
   title?: string;
 }) {
   const card = getCard(cardId);
@@ -74,7 +74,7 @@ export function CardBack({
   count?: number;
   width?: number;
   highlight?: boolean;
-  onClick?: () => void;
+  onClick?: (e: MouseEvent<HTMLButtonElement>) => void;
 }) {
   const [broken, setBroken] = useState(false);
   return (
