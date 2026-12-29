@@ -38,7 +38,7 @@ import { GameSwitch } from '../components/GameSwitch';
 import { GoalTile, PathTile, StartTile } from './Tile';
 
 /**
- * 보물굴 탐험대 — 한 화면(폰 넘기기) 버전.
+ * 사보타지 — 한 화면(폰 넘기기) 버전.
  * 규칙 판정은 전부 @splender/molemine 의 순수 함수로 하고, 이 화면은 가림 화면·선택 상태만 맡는다.
  */
 const SAVE_KEY = 'molemine.local.v1';
@@ -186,7 +186,7 @@ function Setup({
   return (
     <div className="local-setup mm-setup">
       {onSwitchGame && <GameSwitch value="mine" onChange={onSwitchGame} />}
-      <Logo title="보물굴 탐험대" sub="숨은 두더지" />
+      <Logo title="사보타지" sub="숨은 두더지" />
       <div className="mascot local-setup__mascot">
         <Mascot />
         <div className="mascot__bubble">
@@ -240,7 +240,7 @@ function RulesModal({ onClose }: { onClose: () => void }) {
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="panel mm-rules" onClick={(e) => e.stopPropagation()}>
-        <h2>보물굴 탐험대 규칙</h2>
+        <h2>사보타지 규칙</h2>
         <ul>
           <li>
             라운드마다 몰래 역할을 받아요. <b>🧭 탐험대원</b>은 출발 칸에서 보물까지 길을 잇고, <b>🐾 두더지</b>는 들키지 않게 방해해요. 역할 카드는
@@ -436,7 +436,7 @@ export function Table({
   return (
     <div className="mm-game">
       <header className="mm-top">
-        <div className="mm-top__title">⛏️ 보물굴 탐험대</div>
+        <div className="mm-top__title">⛏️ 사보타지</div>
         <div className="mm-top__info">
           <span>
             {state.round}/{state.totalRounds}라운드

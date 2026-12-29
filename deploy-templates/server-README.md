@@ -1,6 +1,6 @@
 # 게임 서버 (Render Web Service)
 
-스플렌더와 보물굴 탐험대의 온라인 방을 맡는 서버입니다. `server.mjs` 한 파일에 규칙 엔진까지 들어 있고, 설치할 패키지는 express와 socket.io뿐입니다.
+스플렌더와 사보타지의 온라인 방을 맡는 서버입니다. `server.mjs` 한 파일에 규칙 엔진까지 들어 있고, 설치할 패키지는 express와 socket.io뿐입니다.
 
 ## Render 설정
 

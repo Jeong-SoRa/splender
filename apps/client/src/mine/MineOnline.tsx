@@ -5,7 +5,7 @@ import { api } from '../socket';
 import { Table, type Ui } from './MineApp';
 
 /**
- * 보물굴 탐험대 온라인 화면. 서버가 보낸 내 시점 뷰(남의 역할·손패, 안 뒤집힌 목표는 빠져 있음)를
+ * 사보타지 온라인 화면. 서버가 보낸 내 시점 뷰(남의 역할·손패, 안 뒤집힌 목표는 빠져 있음)를
  * 한 화면 버전과 같은 Table 로 그린다. 가림 화면 없이 각자 자기 기기에서 본다.
  */
 export function viewToState(v: MineView): MineState {

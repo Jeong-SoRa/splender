@@ -17,7 +17,7 @@ export function saveGameKind(k: GameKind) {
   }
 }
 
-export const GAME_LABELS: Record<GameKind, string> = { splendor: '💎 스플렌더', mine: '⛏️ 보물굴 탐험대' };
+export const GAME_LABELS: Record<GameKind, string> = { splendor: '💎 스플렌더', mine: '⛏️ 사보타지' };
 
 export function GameSwitch({ value, onChange }: { value: GameKind; onChange: (k: GameKind) => void }) {
   return (

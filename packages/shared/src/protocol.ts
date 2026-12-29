@@ -20,7 +20,7 @@ export interface ClientToServerEvents {
   'room:start': (ack: Ack) => void;
   'room:rematch': (ack?: Ack) => void;
   'game:action': (action: GameAction, ack: Ack) => void;
-  /** 보물굴 탐험대 행동. 망원경이면 본 목표 내용을 그 사람에게만 ack 로 돌려준다 */
+  /** 사보타지 행동. 망원경이면 본 목표 내용을 그 사람에게만 ack 로 돌려준다 */
   'mine:action': (action: MineAction, ack: Ack<{ peek?: { goal: number; content: GoalContent } }>) => void;
 }
 

@@ -46,7 +46,17 @@ export function Lobby({
   return (
     <div className="lobby">
       <section className="lobby__left">
-        <Logo />
+        <Logo title={game === 'mine' ? '사보타지' : 'Splendor'} sub={game === 'mine' ? '숨은 두더지' : 'ONLINE'} />
+        <div className="lobby__game">
+          <span className="lobby__game-label">만들 방의 게임</span>
+          <GameSwitch
+            value={game}
+            onChange={(k) => {
+              saveGameKind(k);
+              setGame(k);
+            }}
+          />
+        </div>
         <div className="mascot">
           <div className="mascot__bubble">
             보석을 모아
@@ -65,16 +75,6 @@ export function Lobby({
             onBlur={() => name.trim() && storage.setName(name.trim())}
           />
         </label>
-        <div className="lobby__game">
-          <span className="lobby__game-label">만들 방의 게임</span>
-          <GameSwitch
-            value={game}
-            onChange={(k) => {
-              saveGameKind(k);
-              setGame(k);
-            }}
-          />
-        </div>
         <button className="btn btn--gold btn--big" disabled={busy || pending} onClick={() => go('create')}>
           ▶ {GAME_NAMES[game]} 방 만들기
         </button>

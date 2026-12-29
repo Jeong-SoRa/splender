@@ -114,8 +114,8 @@ export type RoomStatus = 'waiting' | 'playing' | 'ended';
 /** 방에서 고를 수 있는 게임 */
 export type GameKind = 'splendor' | 'mine';
 export const GAME_KINDS: GameKind[] = ['splendor', 'mine'];
-export const GAME_NAMES: Record<GameKind, string> = { splendor: '스플렌더', mine: '보물굴 탐험대' };
-/** 게임별 인원 (보물굴 탐험대는 @splender/molemine 의 MIN/MAX_PLAYERS 와 같음) */
+export const GAME_NAMES: Record<GameKind, string> = { splendor: '스플렌더', mine: '사보타지' };
+/** 게임별 인원 (사보타지는 @splender/molemine 의 MIN/MAX_PLAYERS 와 같음) */
 export const PLAYER_LIMITS: Record<GameKind, { min: number; max: number }> = { splendor: { min: 2, max: 4 }, mine: { min: 3, max: 8 } };
 
 export interface RoomSummary {
@@ -148,7 +148,7 @@ export interface RoomView {
   kind: GameKind;
   you: string;
   game: GameView | null;
-  /** 보물굴 탐험대: 이 플레이어 시점의 뷰 (남의 역할·손패, 안 뒤집힌 목표는 가려짐) */
+  /** 사보타지: 이 플레이어 시점의 뷰 (남의 역할·손패, 안 뒤집힌 목표는 가려짐) */
   mine: MineView | null;
 }
 

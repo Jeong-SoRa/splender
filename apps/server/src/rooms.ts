@@ -188,7 +188,7 @@ export class RoomManager {
     room.status = 'playing';
   }
 
-  /** 보물굴 탐험대 행동. 판정은 전부 서버의 규칙 엔진에서. */
+  /** 사보타지 행동. 판정은 전부 서버의 규칙 엔진에서. */
   actMine(code: string, playerId: string, action: MineAction): { peek?: { goal: number; content: GoalContent } } {
     const room = this.get(code);
     if (room.kind !== 'mine' || !room.mine || room.status === 'waiting') throw new RoomError('진행 중인 게임이 없습니다.');

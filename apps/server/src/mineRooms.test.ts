@@ -32,7 +32,7 @@ function someMove(s: MineState, rnd: () => number): MineAction {
   return { type: 'discard', cardId: me.hand[0].id };
 }
 
-describe('보물굴 탐험대 방', () => {
+describe('사보타지 방', () => {
   it('게임 종류와 인원(3~8명)이 방 목록·뷰에 나온다', () => {
     const { m, room } = setup(1);
     expect(m.summaries()[0]).toMatchObject({ kind: 'mine', maxPlayers: 8 });
